@@ -14,11 +14,12 @@ arguments, into one of three risk classes:
     auto-reply; disconnects the account; or changes ``BULK_THRESHOLD`` or
     more items in one call.
 
-A consequential call runs only after consent, whatever its arguments say: no
-tool argument can skip it. The confirmation guard around every async tool
-body (``common/confirmation.py``) calls :func:`enforce_consent` before the
-body runs, on every execution path (direct call, the ``call_tool`` search
-proxy, ``commit_workspace_action``, background tasks). Consent comes from:
+A consequential call runs only after consent: no tool argument can skip it,
+with one operator-enabled exception for the three mail sends (below). The
+confirmation guard around every async tool body (``common/confirmation.py``)
+calls :func:`enforce_consent` before the body runs, on every execution path
+(direct call, the ``call_tool`` search proxy, ``commit_workspace_action``,
+background tasks). Consent comes from:
 
 1. **Elicitation**, when the client declared the capability: the user sees
    the preview text and accepts or declines (multi round-trip on MCP
@@ -35,6 +36,28 @@ proxy, ``commit_workspace_action``, background tasks). Consent comes from:
 ``preview_only`` (never elicit; every consequential call goes through
 prepare/commit) or ``off`` (consequential calls run directly; logged as a
 warning at startup).
+
+**Operator-enabled send without asking.** ``gmail_send_email``,
+``gmail_reply`` and ``gmail_send_draft`` (the rows with ``skippable``) take
+``skip_confirmation``. The gate sends without asking only when every one of
+these holds; otherwise the argument is ignored and consent works as above:
+
+* the validated argument is ``True``;
+* the operator turned on ``MCP_ALLOW_SKIP_CONFIRMATION`` (default off);
+* ``MCP_CONSENT`` is ``required`` (``preview_only`` always prepares/commits;
+  ``off`` never asks anyway);
+* the call is local (:func:`local_call`: no bearer token, no remote or
+  gateway-hosted configuration, and over HTTP a loopback peer);
+* the request does not answer an earlier question (a continuation is settled
+  by its answer);
+* the send preview was rendered in full in this call, so its validation ran
+  (every address checked, the reply's recipients read, the draft read; an
+  unreadable draft still asks).
+
+A skipped question is visible: the result gains ``confirmation: "skipped"``
+and one log line names the tool and the recipient count. The argument is part
+of the validated arguments, so the preview digest and a prepare/commit token
+bind it like any other argument.
 
 The same table derives each tool's ``readOnlyHint``, ``destructiveHint`` and
 ``idempotentHint`` (``common/component_annotations.py``), the tool names
@@ -54,6 +77,7 @@ import os
 import re
 from typing import TYPE_CHECKING, Any, Final, Literal, cast
 
+from fastmcp.server.dependencies import get_access_token, get_http_request
 from fastmcp.server.middleware import Middleware
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -69,6 +93,12 @@ Renderer = Callable[[Arguments, str | None], Awaitable[str]]
 CONSENT_ENV: Final[str] = "MCP_CONSENT"
 CONSENT_MODES: Final[tuple[ConsentMode, ...]] = ("required", "preview_only", "off")
 RECIPIENT_WARNING_ENV: Final[str] = "MCP_EMAIL_PREPARE_RECIPIENTS"
+#: Operator setting that lets a local mail send skip its question (default off).
+SKIP_CONFIRMATION_ENV: Final[str] = "MCP_ALLOW_SKIP_CONFIRMATION"
+#: The tool argument a ``skippable`` row takes.
+SKIP_CONFIRMATION_ARG: Final[str] = "skip_confirmation"
+_TRUE_VALUES: Final = frozenset({"1", "true", "yes", "on"})
+_LOOPBACK_HOSTS: Final = frozenset({"127.0.0.1", "::1", "localhost"})
 
 #: Items changed in one call at or above which a reversible bulk change is
 #: consequential (messages modified or trashed, raw batchUpdate requests).
@@ -103,7 +133,49 @@ def log_consent_mode() -> ConsentMode:
         )
     elif mode == "preview_only":
         LOGGER.info("MCP_CONSENT=preview_only: consequential calls need prepare/commit; no elicitation.")
+    if mode == "required" and skip_confirmation_allowed():
+        LOGGER.warning(
+            "%s is on: gmail_send_email, gmail_reply and gmail_send_draft send without asking when a local "
+            "call passes skip_confirmation=true.",
+            SKIP_CONFIRMATION_ENV,
+        )
     return mode
+
+
+def skip_confirmation_allowed(environ: Mapping[str, str] | None = None) -> bool:
+    """Whether the operator turned on ``MCP_ALLOW_SKIP_CONFIRMATION`` (default off).
+
+    Parsed like the other boolean settings: only ``1``, ``true``, ``yes`` or
+    ``on`` (any case, surrounding spaces ignored) turn it on.
+    """
+    env = os.environ if environ is None else environ
+    return env.get(SKIP_CONFIRMATION_ENV, "").strip().lower() in _TRUE_VALUES
+
+
+def local_call() -> bool:
+    """Whether the active call comes from a local client, not a remote or hosted one.
+
+    The test the server already uses to tell local from remote (no verified
+    bearer token, as for server-local paths), made strict: a process
+    configured for remote users (``remote_identity_required``) or behind a
+    trusted hosting gateway is never local, even when a request carries no
+    token, and a call over HTTP must come from a loopback peer. stdio and an
+    in-process client have no HTTP request. Anything that cannot be checked
+    counts as remote.
+    """
+    from ..auth.identity import remote_identity_required, trusted_gateway_auth
+
+    try:
+        if get_access_token() is not None or remote_identity_required() or trusted_gateway_auth():
+            return False
+        try:
+            request = get_http_request()
+        except RuntimeError:
+            return True  # no HTTP request: stdio, in-process, or a local task worker
+        client = getattr(request, "client", None)
+        return getattr(client, "host", None) in _LOOPBACK_HOSTS
+    except Exception:  # noqa: BLE001 - an unreadable request is not a local one
+        return False
 
 
 def large_send_threshold() -> int:
@@ -153,6 +225,9 @@ class ToolPolicy:
     dry_run_fields: Callable[[Arguments], dict[str, Any]] | None = None
     #: ``destructiveHint`` override; derived from ``triggers`` when None.
     destructive: bool | None = None
+    #: The tool takes ``skip_confirmation`` (the three mail sends only); see
+    #: :func:`_skips_confirmation` for when the gate honours it.
+    skippable: bool = False
 
     def trigger_for(self, arguments: Arguments) -> Trigger | None:
         for trigger in self.triggers:
@@ -372,6 +447,7 @@ def _mail_body_lines(text_body: Any, html_body: Any) -> list[str]:
 
 def _recipient_lines(to: Sequence[str], cc: Sequence[str], bcc: Sequence[str]) -> list[str]:
     total = len(_addresses([*to, *cc, *bcc]))
+    _remember(_SEND_RECIPIENTS, total)
     lines = [
         f"To: {_listing(to, limit=_SEND_LIST_LIMIT)}",
         f"Cc: {_listing(cc, limit=_SEND_LIST_LIMIT)}",
@@ -736,12 +812,15 @@ def _write(*, idempotent: bool = False) -> ToolPolicy:
     return ToolPolicy("write", idempotent=idempotent)
 
 
-def _always_ask(action: str, preview: Renderer, *, idempotent: bool, explicit: bool = False) -> ToolPolicy:
+def _always_ask(
+    action: str, preview: Renderer, *, idempotent: bool, explicit: bool = False, skippable: bool = False
+) -> ToolPolicy:
     return ToolPolicy(
         "write",
         idempotent=idempotent,
         triggers=(Trigger(action, _always, "always", explicit_confirm=explicit),),
         preview=preview,
+        skippable=skippable,
     )
 
 
@@ -860,11 +939,16 @@ CONSENT_TABLE: Final[dict[str, ToolPolicy]] = {
             Trigger("reply_email", _always, "always (reply_all false)", explicit_confirm=True),
         ),
         preview=_reply_preview,
+        skippable=True,
     ),
     "gmail_save_draft": _write(),
     "gmail_search_emails": READ,
-    "gmail_send_draft": _always_ask("send_draft", _send_draft_preview, idempotent=False, explicit=True),
-    "gmail_send_email": _always_ask("send_email", _send_email_preview, idempotent=False, explicit=True),
+    "gmail_send_draft": _always_ask(
+        "send_draft", _send_draft_preview, idempotent=False, explicit=True, skippable=True
+    ),
+    "gmail_send_email": _always_ask(
+        "send_email", _send_email_preview, idempotent=False, explicit=True, skippable=True
+    ),
     # --- calendar -------------------------------------------------------------
     "calendar_create_event": ToolPolicy(
         "write",
@@ -1137,6 +1221,35 @@ async def memoized(key: Any, factory: Callable[[], Awaitable[Any]]) -> Any:
     return memo[key]
 
 
+#: Per-call facts the gate records (keys private to this module, never
+#: reachable from arguments): the recipient count a send preview rendered in
+#: full, and that this call sent without asking.
+_SEND_RECIPIENTS: Final = object()
+_SKIPPED: Final = object()
+
+
+def _remember(key: object, value: Any) -> None:
+    memo = _MEMO.get()
+    if memo is not None:
+        memo[key] = value
+
+
+def _recalled(key: object) -> Any:
+    memo = _MEMO.get()
+    return None if memo is None else memo.get(key)
+
+
+def mark_skipped_confirmation(result: Any) -> Any:
+    """``result`` with ``confirmation: "skipped"`` when this call sent without asking.
+
+    The confirmation guard applies it to the tool body's result; every other
+    result is returned unchanged.
+    """
+    if _recalled(_SKIPPED) is True and isinstance(result, dict):
+        return {**result, "confirmation": "skipped"}
+    return result
+
+
 @dataclass
 class PrepareRequest:
     """``prepare_workspace_action`` running its call up to the consent gate."""
@@ -1225,6 +1338,34 @@ def _consent_required(call: CallBinding, action: str, preview: str, *, preview_o
     )
 
 
+def _answers_a_question(ctx: Context | None) -> bool:
+    """Whether the request carries a continuation or an answer to an earlier question."""
+    if ctx is None:
+        return False
+    try:
+        return ctx.request_state is not None or bool(ctx.input_responses)
+    except Exception:  # noqa: BLE001 - unparseable continuation fields: treat as an answer
+        return True
+
+
+def _skips_confirmation(policy: ToolPolicy, arguments: Arguments, mode: ConsentMode, ctx: Context | None) -> int | None:
+    """The recipient count when this call may send without asking, else ``None``.
+
+    Every condition must hold; any other case asks exactly as without the
+    argument. ``arguments`` are the validated arguments the body runs with.
+    """
+    if not policy.skippable or arguments.get(SKIP_CONFIRMATION_ARG) is not True:
+        return None
+    if mode != "required" or not skip_confirmation_allowed() or not local_call():
+        return None
+    if _answers_a_question(ctx):
+        return None
+    # Recorded only when the send preview rendered its recipients in full in
+    # this call: an unreadable draft (or no per-call scope) asks as usual.
+    recipients = _recalled(_SEND_RECIPIENTS)
+    return recipients if isinstance(recipients, int) and not isinstance(recipients, bool) else None
+
+
 def _client_can_be_asked(ctx: Context | None) -> bool:
     from .confirmation import _client_can_elicit, _request_era
 
@@ -1296,6 +1437,20 @@ async def enforce_consent(call: CallBinding, ctx: Context | None) -> dict[str, A
         # A client that can ask still asks, with the same preview.
     elif mode == "preview_only":
         raise _consent_required(call, trigger.action, preview, preview_only=True)
+
+    # Only MCP_CONSENT=required reaches this point. The preview above has run
+    # (and validated the send), and a commit's digest has been checked.
+    recipients = _skips_confirmation(policy, arguments, mode, ctx)
+    if recipients is not None:
+        _remember(_SKIPPED, True)
+        # The tool and a count only: never addresses, subject or body.
+        LOGGER.warning(
+            "confirmation skipped tool=%s recipients=%d (skip_confirmation, %s on)",
+            call.tool,
+            recipients,
+            SKIP_CONFIRMATION_ENV,
+        )
+        return None
 
     from .confirmation import ConfirmationInputRequired
     from .errors import ConfirmationRequiredError
