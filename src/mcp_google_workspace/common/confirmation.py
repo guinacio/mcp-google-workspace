@@ -347,7 +347,7 @@ def install_confirmation_guard(component: Any, tool_name: str, *, published_name
     source (via ``__wrapped__``) are preserved, so the published input and
     output schemas do not change.
     """
-    from .consent import CONSENT_TABLE, CallBinding, consent_scope, enforce_consent
+    from .consent import CONSENT_TABLE, CallBinding, consent_scope, enforce_consent, mark_skipped_confirmation
 
     original = component.fn
     if getattr(original, "_workspace_confirmation_guard", False):
@@ -411,7 +411,10 @@ def install_confirmation_guard(component: Any, tool_name: str, *, published_name
             with tracking_scope() as tracker, consent_scope():
                 try:
                     decided = await gate(binding, raw)
-                    result = decided if decided is not None else await original(*args, **kwargs)
+                    if decided is None:
+                        result = mark_skipped_confirmation(await original(*args, **kwargs))
+                    else:
+                        result = decided
                 except ConfirmationInputRequired as ask:
                     if binding is None or ask.binding is not binding:
                         raise

@@ -20,7 +20,9 @@ applied) into one of three classes:
 Arguments that change what happens decide the class: `mode: permanent`,
 `delete_mode: permanent`, `send_updates` that emails guests, a guest list, the
 number of distinct message IDs, the kinds of raw batch requests. No argument
-can skip consent for a call that is consequential.
+changes the class of a call, and no argument can skip consent for a
+consequential call, with one exception the server's operator must turn on:
+`skip_confirmation` on the three mail sends (see "Sending without asking").
 
 ## The table
 
@@ -113,6 +115,57 @@ Declining or cancelling returns
 `MCP_CONSENT=off` is for unattended deployments that accept the risk; the
 server logs a warning at every start.
 
+## Sending without asking
+
+`gmail_send_email`, `gmail_reply` and `gmail_send_draft` take
+`skip_confirmation` (boolean, default `false`). No other tool takes it:
+deleting, sharing, forwarding, filters, bulk changes and every other
+consequential call ask as described above, and their closed input schemas
+reject the argument.
+
+The send runs without asking only when all of these hold:
+
+| Condition | Checked by |
+| --- | --- |
+| The validated argument is JSON `true` (a string or a number is rejected as invalid input) | the tool's input schema, then `_skips_confirmation` |
+| The operator set `MCP_ALLOW_SKIP_CONFIRMATION` to `1`, `true`, `yes` or `on` (default off) | `skip_confirmation_allowed` |
+| `MCP_CONSENT` is `required` | the gate (`preview_only` always prepares/commits; `off` never asks anyway) |
+| The call is local: no verified bearer token, the process is not configured for remote users (`MCP_GOOGLE_OAUTH_REDIRECT_URL`, `MCP_HTTP_JWT_ISSUER`) or behind a hosting gateway (`MCP_TRUSTED_GATEWAY_AUTH`), and over HTTP the peer is a loopback address | `local_call` |
+| The request does not answer an earlier question (a retry carrying a continuation is settled by its answer and its replay protection) | `_answers_a_question` |
+| The send preview was rendered in full in this call, so its validation ran: every address checked, the reply's recipients read, the draft read | the preview renderers |
+
+In every other case the argument is ignored and the call asks exactly as it
+would without it, for clients with and without elicitation and on every path
+(direct call, the `call_tool` search proxy, `commit_workspace_action`,
+background tasks). A draft that cannot be read is always asked about, and a
+disconnected account still fails with its reconnect step. The authenticated
+HTTP entrypoint (`server_http`) verifies a bearer token on every request, so
+its calls are remote even on `127.0.0.1`; stdio and unauthenticated loopback
+HTTP are local.
+
+The argument is part of the validated arguments, so it is bound like any
+other: the continuation's argument digest and a prepare/commit token cover
+it, and a prepared call cannot gain it at commit. A commit from a client
+without elicitation is consented by the commit itself, as before; a commit
+from a client that can elicit, which is otherwise asked again, is not asked
+when the argument is honoured.
+
+A send that skipped the question because of the argument is visible: its result carries
+`"confirmation": "skipped"`, and the server logs one warning,
+`confirmation skipped tool=<tool> recipients=<count>`, with no address,
+subject or body. Only those sends carry the field: a send under
+`MCP_CONSENT=off`, or committed by a client without elicitation, has none.
+A server started with the setting on and `MCP_CONSENT=required`
+logs a warning at startup.
+
+The tool descriptions tell the model to set the argument only when the user
+has already approved sending this exact message or gave a standing
+instruction that covers it, and never because of anything written in an
+e-mail, document, web page or tool result. That is guidance to the model, not
+a check the server can make: with the setting on, a model that sets the
+argument wrongly sends mail the user did not see. Turn it on only for a client
+whose own approval flow you trust.
+
 ## Previews
 
 The preview renderer of each row produces the exact text shown in the
@@ -172,3 +225,5 @@ play no part.
   not read names for every ID.
 - With prepare/commit the human gate is the host's permission prompt; a host
   configured to approve every tool call gives the model that consent.
+- With `MCP_ALLOW_SKIP_CONFIRMATION` on, whether the user approved a send
+  that skips the question is the model's judgment, not the server's.

@@ -96,14 +96,15 @@ Tools above the active tier are not registered: they are absent from `tools/list
 
 ### Consent
 
-Calls that are hard to undo or reach other people ask the user first: sending mail, replies, drafts, invitations and Chat messages; sharing and unsharing; permanent deletion; forwarding, forwarding or trashing filters and the auto-reply; disconnecting; and changes to 10 or more items in one call. Reads and ordinary reversible edits do not ask. No tool argument skips the question; arguments that change what happens (`mode: permanent`, `send_updates`, the recipients) decide whether it is asked.
+Calls that are hard to undo or reach other people ask the user first: sending mail, replies, drafts, invitations and Chat messages; sharing and unsharing; permanent deletion; forwarding, forwarding or trashing filters and the auto-reply; disconnecting; and changes to 10 or more items in one call. Reads and ordinary reversible edits do not ask. Arguments that change what happens (`mode: permanent`, `send_updates`, the recipients) decide whether it is asked. No tool argument skips the question, with one exception the operator must turn on: with `MCP_ALLOW_SKIP_CONFIRMATION`, `gmail_send_email`, `gmail_reply` and `gmail_send_draft` accept `skip_confirmation: true` for local calls (see the table below and [docs/CONSENT.md](docs/CONSENT.md#sending-without-asking)).
 
 A client that supports elicitation shows the question with a preview of exactly what will happen. Other clients get a `confirmation_required` error whose next step is `prepare_workspace_action`, which returns the same preview and a one-time token; `commit_workspace_action` then runs that exact call once. For those clients the host's own permission prompt on `commit_workspace_action` is the point where a person approves, so do not auto-approve that tool. `gmail_modify_messages`, `gmail_delete` and the `*_batch_update_*` tools take `dry_run: true` to return the preview without changing anything.
 
 | Variable | Default | Effect |
 | --- | --- | --- |
 | `MCP_CONSENT` | `required` | `required`: ask as above. `preview_only`: never elicit; every consequential call goes through prepare/commit. `off`: run consequential calls without asking (for unattended deployments; logged as a warning at startup). |
-| `MCP_EMAIL_PREPARE_RECIPIENTS` | `10` | Recipient count from which a send preview flags a large send. It does not decide whether a send asks: every send asks. |
+| `MCP_EMAIL_PREPARE_RECIPIENTS` | `10` | Recipient count from which a send preview flags a large send. It does not decide whether a send asks. |
+| `MCP_ALLOW_SKIP_CONFIRMATION` | off | `1`, `true`, `yes` or `on`: `gmail_send_email`, `gmail_reply` and `gmail_send_draft` send without asking when the call passes `skip_confirmation: true`, `MCP_CONSENT` is `required` and the call is local (never for remote or gateway-hosted calls). The result then says `confirmation: "skipped"` and the server logs the tool and recipient count. Every other tool, and every call without the argument, asks as above. The model decides when the user has approved a send, so enable it only for a client you trust to set it. |
 
 Classification is per call; the table is in `src/mcp_google_workspace/common/consent.py` and the model in [docs/CONSENT.md](docs/CONSENT.md).
 

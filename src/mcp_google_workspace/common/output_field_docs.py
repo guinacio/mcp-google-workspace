@@ -275,7 +275,17 @@ _STATE = _s(
     "Connection state: connected, refresh_required, missing_scopes, reauth_required, not_connected or error.",
 )
 
+_SKIPPED_CONFIRMATION: Final[dict[str, Any]] = _s(
+    "string",
+    "Present only when skip_confirmation was honoured (the operator enabled it), so the user was not asked: "
+    "'skipped'. Absent otherwise, which by itself does not mean the user was asked (MCP_CONSENT=off never asks).",
+    enum=["skipped"],
+)
+
 OUTPUT_FIELD_DOCS: Final[dict[str, dict[str, dict[str, Any]]]] = {
+    "gmail_send_email": {"confirmation": _SKIPPED_CONFIRMATION},
+    "gmail_reply": {"confirmation": _SKIPPED_CONFIRMATION},
+    "gmail_send_draft": {"confirmation": _SKIPPED_CONFIRMATION},
     "calendar_get_calendar_digest": {
         "window_day_count": _s("integer", "Days covered, starting now."),
         "events": _array(_EVENT, "Events in the window, earliest first."),
