@@ -10,6 +10,7 @@ import re
 from typing import Annotated, Any, Literal, cast
 
 from fastmcp import Context, FastMCP
+from pydantic import Field, Strict
 from googleapiclient.errors import HttpError
 
 from ...common.async_ops import execute_google_request
@@ -28,6 +29,7 @@ from ..mime_utils import (
 from ..helpers import (
     ATTACHMENTS_DESCRIPTION as _ATTACHMENTS,
     HTML_BODY_DESCRIPTION as _HTML_BODY,
+    SKIP_CONFIRMATION_DESCRIPTION as _SKIP_CONFIRMATION,
     TEXT_BODY_DESCRIPTION as _TEXT_BODY,
     recipient_set,
 )
@@ -245,9 +247,10 @@ def register(server: FastMCP) -> None:
         text_body: Annotated[str | None, _TEXT_BODY] = None,
         html_body: Annotated[str | None, _HTML_BODY] = None,
         attachments: Annotated[list[AttachmentInput] | None, _ATTACHMENTS] = None,
+        skip_confirmation: Annotated[bool, Strict(), Field(description=_SKIP_CONFIRMATION)] = False,
         ctx: Context | None = None,
     ) -> dict[str, Any]:
-        """Compose and send a new Gmail message, with a plain-text and/or HTML body and optional attachments. To answer an existing message inside its thread use gmail_reply; to save mail for review instead of sending it, use gmail_save_draft. Returns status 'sent' with the new message_id, thread_id and label_ids, or status 'cancelled' if the user declines. The user is always asked to approve the send first (recipients, subject, attachments and the body)."""
+        """Compose and send a new Gmail message, with a plain-text and/or HTML body and optional attachments. To answer an existing message inside its thread use gmail_reply; to save mail for review instead of sending it, use gmail_save_draft. Returns status 'sent' with the new message_id, thread_id and label_ids, or status 'cancelled' if the user declines. The user is asked to approve the send first (recipients, subject, attachments and the body), unless skip_confirmation applies."""
         request = SendEmailRequest(
             recipients=recipient_set(to=to, cc=cc, bcc=bcc),
             subject=subject,
@@ -356,9 +359,10 @@ def register(server: FastMCP) -> None:
         text_body: Annotated[str | None, _TEXT_BODY] = None,
         html_body: Annotated[str | None, _HTML_BODY] = None,
         attachments: Annotated[list[AttachmentInput] | None, _ATTACHMENTS] = None,
+        skip_confirmation: Annotated[bool, Strict(), Field(description=_SKIP_CONFIRMATION)] = False,
         ctx: Context | None = None,
     ) -> dict[str, Any]:
-        """Reply to one Gmail message inside its existing thread, to the sender only or with reply_all to everyone on it: the subject is reused and In-Reply-To and References point at that message, leaving out the account's own and send-as addresses (on your own sent mail the original recipients are kept). gmail_send_email starts a new conversation instead, and gmail_save_draft saves mail for review without sending. Returns status 'sent' with mode ('reply' or 'reply_all'), the new message_id, thread_id, to, cc and subject, or status 'cancelled' if the user declines. The user is always asked to approve the reply first, shown its recipients, subject, attachments and body."""
+        """Reply to one Gmail message inside its existing thread, to the sender only or with reply_all to everyone on it: the subject is reused and In-Reply-To and References point at that message, leaving out the account's own and send-as addresses (on your own sent mail the original recipients are kept). gmail_send_email starts a new conversation instead, and gmail_save_draft saves mail for review without sending. Returns status 'sent' with mode ('reply' or 'reply_all'), the new message_id, thread_id, to, cc and subject, or status 'cancelled' if the user declines. The user is asked to approve the reply first, shown its recipients, subject, attachments and body, unless skip_confirmation applies."""
         sent = await _send_reply(
             message_id=message_id,
             text_body=text_body,

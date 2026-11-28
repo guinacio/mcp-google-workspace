@@ -60,6 +60,9 @@ The MCPB manifest exposes these settings through the host UI and passes them int
 - `log_level` -> `MCP_GOOGLE_LOG_LEVEL`
 - `oauth_port` -> `MCP_GOOGLE_OAUTH_PORT`
 - `oauth_open_browser` -> `MCP_GOOGLE_OAUTH_OPEN_BROWSER`
+- `allow_skip_confirmation` -> `MCP_ALLOW_SKIP_CONFIRMATION` (default off; when on,
+  `gmail_send_email`, `gmail_reply` and `gmail_send_draft` may send without asking when the model
+  passes `skip_confirmation: true`; see "Sending without asking" in `docs/CONSENT.md`)
 
 The manifest also sets fixed host compatibility values:
 

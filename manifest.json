@@ -77,6 +77,7 @@
         "MCP_GOOGLE_LOG_LEVEL": "${user_config.log_level}",
         "MCP_GOOGLE_OAUTH_PORT": "${user_config.oauth_port}",
         "MCP_GOOGLE_OAUTH_OPEN_BROWSER": "${user_config.oauth_open_browser}",
+        "MCP_ALLOW_SKIP_CONFIRMATION": "${user_config.allow_skip_confirmation}",
         "FASTMCP_CHECK_FOR_UPDATES": "off",
         "MCP_CLIENT_MODEL": "claude",
         "PREFAB_BUNDLED_RENDERER": "1"
@@ -227,6 +228,12 @@
       "title": "Open Browser For OAuth",
       "description": "Open the system browser automatically during the OAuth consent flow.",
       "default": true
+    },
+    "allow_skip_confirmation": {
+      "type": "boolean",
+      "title": "Allow Sending Mail Without Asking",
+      "description": "Off (default): you are asked before every e-mail is sent. On: the assistant may send an e-mail, a reply or a draft without asking you first when you have already approved that message or told it to send it. Deleting, sharing, forwarding and every other action still ask.",
+      "default": false
     }
   },
   "icon": "icon.png",

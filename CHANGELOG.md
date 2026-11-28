@@ -7,6 +7,33 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ## Unreleased
 
+### Added
+
+- **Operator-enabled send without asking.** `gmail_send_email`,
+  `gmail_reply` and `gmail_send_draft` take `skip_confirmation` (boolean,
+  default `false`; only JSON `true` is accepted). The send runs without asking
+  only when the argument is true, the new `MCP_ALLOW_SKIP_CONFIRMATION`
+  setting is on (default off; also `allow_skip_confirmation` in the `.mcpb`
+  bundle), `MCP_CONSENT` is `required` and the call is local (no bearer
+  token, no remote or gateway-hosted configuration, a loopback HTTP peer).
+  Otherwise the argument is ignored and the call asks as before, on every
+  path and for clients with and without elicitation. A send that skipped the question
+  because of the argument returns `confirmation: "skipped"` and logs one warning with the tool and
+  the recipient count (no address, subject or body). An unreadable draft and
+  a retry that answers an earlier question are always settled by asking. No
+  other tool takes the argument. See `docs/CONSENT.md` ("Sending without
+  asking").
+
+### Changed
+
+- The input schemas of the three send tools gain `skip_confirmation`, their
+  descriptions say when it may be used, and their output schemas document
+  the optional `confirmation` field. Calls without the argument behave and
+  respond exactly as before. The digest of the validated arguments of these
+  three tools now includes `skip_confirmation`, so a confirmation question or
+  commit token issued by an earlier version for one of them is rejected as
+  `confirmation_invalid` after an upgrade; ask or prepare again.
+
 ## 2.2.0 — 2026-11-27
 
 A minor release: the confirmation asked before an e-mail is sent now shows the
