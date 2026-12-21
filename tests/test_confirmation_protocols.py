@@ -454,6 +454,24 @@ def test_prepare_and_elicitation_show_the_same_preview(
     assert mutations(google_calls) == []
 
 
+@pytest.mark.parametrize("mode", ["auto", "legacy"])
+@pytest.mark.parametrize(("field", "value"), [("value", True), ("confirm", True), ("value", False), ("confirm", False)])
+def test_checkbox_answers_of_earlier_releases_still_work(
+    workspace: FastMCP, google_calls: list[str], mode: str, field: str, value: bool
+) -> None:
+    async def handler(_message: str, _type: Any, _params: Any, _context: Any) -> Any:
+        return ElicitResult(action="accept", content={field: value})
+
+    async def run() -> Any:
+        async with Client(workspace, mode=mode, elicitation_handler=handler) as client:  # type: ignore[arg-type]
+            arguments = {"person_name": "people/c1"}
+            return await client.call_tool("people_delete_contact", arguments, raise_on_error=False)
+
+    result = anyio.run(run)
+    assert result.is_error is False, result.content
+    assert bool(mutations(google_calls)) is value
+
+
 @pytest.mark.parametrize("answer_with", ["accept", "decline"])
 @pytest.mark.parametrize(("tool", "arguments"), CONFIRMATION_SITES[:6], ids=SITE_IDS[:6])
 def test_a_client_that_can_ask_is_still_asked_when_it_commits(

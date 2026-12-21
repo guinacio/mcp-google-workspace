@@ -142,11 +142,11 @@ class Decision(pydantic.BaseModel):
     def _read(cls, content: Any) -> Any:
         if content is None:
             return {}
-        # Boolean answers, for scripted clients: releases up to 2.2 asked with a
-        # checkbox named "value" or "confirm".
+        # Releases up to 2.3 asked with a checkbox named "value" or "confirm";
+        # scripted clients may still answer that way.
         if isinstance(content, dict) and len(content) == 1:
             name, value = next(iter(content.items()))
-            if name in ("decision", "value", "confirm") and isinstance(value, bool):
+            if name in ("value", "confirm") and isinstance(value, bool):
                 return {"decision": APPROVE if value else DO_NOT_APPROVE}
         return content
 

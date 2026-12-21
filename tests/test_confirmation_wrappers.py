@@ -501,7 +501,7 @@ def test_tasked_tool_parks_for_input_and_resumes_via_tasks_update(
         assert mutated == []  # the ask happens before any mutation
         if not accept:
             return ElicitResult(action="decline")
-        return {name: True for name in params.requested_schema.get("properties", {})}
+        return {}  # accepted untouched
 
     async def exercise() -> Any:
         async with Client(server, elicitation_handler=handler) as client:

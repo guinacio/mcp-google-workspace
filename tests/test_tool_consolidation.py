@@ -372,7 +372,7 @@ _RESPONSES: dict[str, Any] = {
 
 
 async def _accept(_message: str, _type: Any, params: Any, _context: Any) -> Any:
-    return {name: True for name in params.requested_schema.get("properties", {})}
+    return {}  # accepted untouched
 
 
 class _Job:

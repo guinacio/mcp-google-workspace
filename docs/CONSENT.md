@@ -140,7 +140,7 @@ accepted form with the choice left out approves too, because clients omit
 untouched optional fields; `Do not approve`, declining and cancelling do not.
 There is no checkbox: a client returns `false` for an unticked one, which reads
 as a refusal after the user pressed Accept. For scripted clients, the boolean
-answers of releases up to 2.2 (`{"value": true}`, `{"confirm": true}`) still
+answers of releases up to 2.3 (`{"value": true}`, `{"confirm": true}`) still
 work. A client that accepts forms without showing them to anyone gives the
 model that consent.
 

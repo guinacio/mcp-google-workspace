@@ -139,7 +139,7 @@ async def _legacy_elicitation_round(accept: bool) -> dict[str, Any]:
         prompts.append(message)
         if not accept:
             return ElicitResult(action="decline")
-        return {name: True for name in params.requested_schema.get("properties", {})}
+        return {}  # accepted untouched
 
     async with Client(workspace_mcp, mode="legacy", elicitation_handler=handler) as fastmcp_client:
         assert fastmcp_client.protocol_version == LEGACY
