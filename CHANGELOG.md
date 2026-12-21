@@ -14,7 +14,9 @@ works without setting variables, and FastMCP and the MCP SDK are up to date. No
 tool name or input parameter changed. **Mail is now sent without a question from
 the server unless `MCP_CONSENT=required` is set**; set it before upgrading an
 unattended assistant that relied on that question. Scopes, the token store, the
-upload store and the operation records are unchanged.
+upload store and the operation records are unchanged. An `.mcpb` install that
+left its token folder setting empty may have to connect Google once more (see
+Fixed).
 
 ### Changed
 
@@ -24,7 +26,7 @@ upload store and the operation records are unchanged.
   (`gmail_send_email`, `gmail_reply`, `gmail_send_draft`): the client's own
   permission prompt covers that, and a client set to always allow those tools
   sends with no question. Nor does it ask before recoverable changes: changing or
-  trashing 10 or more messages, deleting a draft, task, filter or forwarding
+  trashing 10 or more messages, deleting a task, filter or forwarding
   address, removing access to a file or Keep note, raw Docs, Sheets and Slides
   batch updates, raw Forms batch updates without a delete, removing event
   attachments, and event changes that email no guests. Set
@@ -70,6 +72,10 @@ upload store and the operation records are unchanged.
 
 ### Fixed
 
+- An `.mcpb` install that leaves a folder setting or the Gemini key empty no longer
+  takes the host's literal `${user_config.<name>}` text as the value. Sign-ins
+  that an earlier version stored in a folder of that name are not read, so such an
+  install may ask to connect Google once more.
 - Local stdio without `MCP_USER_TOKEN_DIR` or `MCP_CREDENTIALS_DIR`, as in the
   README's own examples, failed every tool call.
 - The Claude Code plugin started `uv` in the user's project instead of its own

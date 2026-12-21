@@ -4,8 +4,27 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import sys
 from pathlib import Path
+
+_UNFILLED_SETTING = re.compile(r"\$\{user_config\.[^}]*\}")
+
+
+def _drop_unfilled_settings() -> None:
+    """Unset variables that still hold a manifest placeholder.
+
+    An MCPB host can pass ``${user_config.<name>}`` through as literal text when
+    the user leaves an optional setting without a default empty. Read as a value,
+    it names a folder or an API key that does not exist.
+    """
+    for name, value in list(os.environ.items()):
+        if _UNFILLED_SETTING.fullmatch(value.strip()):
+            del os.environ[name]
+
+
+# Before the imports below, which read the environment.
+_drop_unfilled_settings()
 
 # A desktop bundle is an offline, host-managed stdio child process. Disable
 # framework update checks before FastMCP is imported: they add network/cache I/O

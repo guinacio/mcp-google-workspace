@@ -24,8 +24,6 @@ applied) into one of three classes:
   three mail sends; see "Mail sends" below. A recoverable change runs like any
   other write: Trash keeps mail for 30 days, Docs, Sheets and Slides keep
   version history, and a label or a removed permission can be put back.
-  A draft can already be overwritten without a question, so deleting one does
-  not ask either.
 - `required` asks about every consequential call.
 - `preview_only` and `off` are described under "How consent is collected".
 
@@ -75,7 +73,7 @@ the user sees and the continuation binds.
 | `gmail_delete` | mode 'permanent' with one message | `delete_email` | Yes | core |
 | `gmail_delete` | mode 'permanent' with several messages | `batch_delete` | Yes | core |
 | `gmail_delete` | mode 'trash' with 10 or more distinct message_ids | `batch_trash` | No | core |
-| `gmail_delete_draft` | always | `delete_draft` | No | core |
+| `gmail_delete_draft` | always | `delete_draft` | Yes | core |
 | `gmail_manage_filters` | action 'delete' | `delete_filter` | No | extended |
 | `gmail_manage_filters` | action 'create' with filter_action.forward or a TRASH label | `create_filter` | Yes | extended |
 | `gmail_manage_forwarding` | action 'create' | `create_forwarding_address` | Yes | extended |
