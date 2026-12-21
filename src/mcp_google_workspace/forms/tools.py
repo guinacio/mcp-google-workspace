@@ -186,7 +186,7 @@ def register_tools(server: FastMCP) -> None:
         except HttpError as exc:
             raise provider_tool_error(exc, title=title) from exc
 
-    @server.tool(name="batch_update_form", task=True)
+    @server.tool(name="batch_update_form")
     async def batch_update_form(
         form_id: str,
         requests: Annotated[

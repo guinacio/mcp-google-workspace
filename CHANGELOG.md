@@ -7,6 +7,28 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ## Unreleased
 
+### Added
+
+- **Skills served over MCP.** Five Agent Skills (`workspace-setup`, `email`,
+  `scheduling`, `drive-files`, `edit-documents`) are published through the
+  Skills extension (`io.modelcontextprotocol/skills`, SEP-2640) and as
+  `skill://` resources. They cover the order of calls, the choice between tools
+  and Google's request formats; no tool depends on them.
+
+### Changed
+
+- **Only slow tools run as background tasks.** With a client that supports the
+  Tasks extension, `docs_batch_update_document`, `sheets_batch_update_spreadsheet`,
+  `slides_batch_update_presentation`, `forms_batch_update_form` and
+  `gmail_download_attachment` became tasks the client had to poll for, at least
+  5 seconds apart, although they usually finish in about one. They now answer
+  directly, and a confirmation they need is asked in the call itself. Drive
+  uploads and downloads and the Gemini tools stay tasks; clients are told to
+  check Drive transfers every 2 seconds. Calls without the extension are
+  unchanged.
+- **Finished task results are kept for 1 hour** (was 15 minutes), unless
+  `FASTMCP_DOCKET_EXECUTION_TTL` is set.
+
 ### Fixed
 
 - `gmail_save_draft` with `thread_id` passes over emoji reactions when it chooses

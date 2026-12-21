@@ -257,7 +257,10 @@ class Fleet:
         return [json.loads(line) for line in result.stdout.splitlines() if line.strip().startswith("{")]
 
     def calls_matching(self, marker: str, phase: str = "done") -> list[dict[str, Any]]:
-        return [call for call in self.google_calls() if marker in call["path"] and call["phase"] == phase]
+        return [
+            call for call in self.google_calls()
+            if (marker in call["path"] or marker in call["name"]) and call["phase"] == phase
+        ]
 
     def redis(self, *args: str) -> str:
         return self.compose(

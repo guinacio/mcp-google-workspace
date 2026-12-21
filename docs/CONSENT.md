@@ -112,6 +112,9 @@ differ only in which calls those are):
 | Background task, client can elicit | The task parks in `input_required`; `tasks/update` answers. | Refused at submission with the prepare step | Runs |
 | Background task, client cannot elicit | Refused at submission with the prepare step (the worker cannot see the client's capabilities). | Same | Runs |
 
+No tool that can ask is currently published as a background task; the last two
+rows are what would happen to one.
+
 The prepare step: the error's `required_action` is
 `{"tool": "prepare_workspace_action", "arguments": {"tool_name": ..., "arguments": ...}}`
 and `details` carries `action` and `preview`. `prepare_workspace_action` runs

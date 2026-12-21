@@ -7,6 +7,7 @@
     "result": {
       "capabilities": {
         "extensions": {
+          "io.modelcontextprotocol/skills": {},
           "io.modelcontextprotocol/tasks": {},
           "io.modelcontextprotocol/ui": {}
         },
@@ -22,7 +23,7 @@
           "listChanged": true
         }
       },
-      "instructions": "Unified Google Workspace MCP server with Gmail, Calendar, Drive, Docs, Sheets, Tasks, People, Forms, Slides, and optional Meet/Keep/Chat/Gemini integrations.",
+      "instructions": "Unified Google Workspace MCP server with Gmail, Calendar, Drive, Docs, Sheets, Tasks, People, Forms, Slides, and optional Meet/Keep/Chat/Gemini integrations. Skills on this server (skills/list, or the skill:// resources) explain setup and the common email, scheduling, Drive and document workflows.",
       "protocolVersion": "2025-11-25",
       "serverInfo": {
         "description": "Lets an agent work in a user's Google Workspace: search and send Gmail, read and schedule Calendar events, find and manage Drive files, read and edit Docs, Sheets, Slides and Forms, manage Tasks and Contacts, with consent prompts before consequential actions.",
