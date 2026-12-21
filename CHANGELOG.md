@@ -7,6 +7,15 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ## Unreleased
 
+## 2.3.0 — 2026-12-21
+
+A minor release: the server asks fewer questions by default, a local install
+works without setting variables, and FastMCP and the MCP SDK are up to date. No
+tool name or input parameter changed. **Mail is now sent without a question from
+the server unless `MCP_CONSENT=required` is set**; set it before upgrading an
+unattended assistant that relied on that question. Scopes, the token store, the
+upload store and the operation records are unchanged.
+
 ### Changed
 
 - **One click to approve.** The server's questions no longer have a checkbox to
@@ -41,6 +50,8 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
   Bearer tokens are now also rejected before their `nbf` time by FastMCP
   itself, and FastMCP's fixes since 4.1.6 are included. Upgrade HTTP replicas
   and task workers together.
+  `pydocket` stays below 0.31: later versions crash the idle task consumer of an
+  HTTP replica that sets `FASTMCP_DOCKET_CONCURRENCY=0`.
 - **Upload picker addresses follow FastMCP 4.2.** The picker's view URI is now
   `ui://prefab/renderer/<digest>/renderer.html`; the previous URI stays
   readable. The app-only callbacks behind it are addressed as
