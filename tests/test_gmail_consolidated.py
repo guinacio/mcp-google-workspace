@@ -471,12 +471,56 @@ def test_save_draft_in_a_thread_sets_the_reply_headers(monkeypatch: pytest.Monke
     _call(monkeypatch, gmail_drafts, gmail, "save_draft", {"subject": "Re: Plan", "text_body": "Hi", "thread_id": "t1"})
 
     (thread,) = gmail.calls_to("users.threads.get")
-    assert thread.kwargs["id"] == "t1" and thread.kwargs["format"] == "metadata"
+    assert thread.kwargs["id"] == "t1" and thread.kwargs["format"] == "full"
+    assert "body" not in thread.kwargs["fields"]
     message = gmail.calls_to("users.drafts.create")[0].kwargs["body"]["message"]
     assert message["threadId"] == "t1"
     mime = base64.urlsafe_b64decode(message["raw"] + "=" * (-len(message["raw"]) % 4)).decode()
     assert "In-Reply-To: <last@example.com>" in mime
     assert "References: <first@example.com> <last@example.com>" in mime
+
+
+_REACTION = {"mimeType": "text/vnd.google.email-reaction+json", "filename": ""}
+
+
+@pytest.mark.parametrize(
+    "reaction",
+    [
+        _REACTION,
+        {"mimeType": "multipart/alternative", "parts": [{"mimeType": "text/plain"}, _REACTION, {"mimeType": "text/html"}]},
+        {"mimeType": "multipart/mixed", "parts": [{"mimeType": "multipart/alternative", "parts": [_REACTION]}]},
+    ],
+    ids=["top-level", "alternative", "nested"],
+)
+def test_save_draft_in_a_thread_passes_over_emoji_reactions(
+    monkeypatch: pytest.MonkeyPatch, reaction: dict[str, Any]
+) -> None:
+    """Gmail shows a reaction as a chip on its parent, so a draft that answers one is invisible (#83)."""
+
+    def message(message_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        return {"payload": {**payload, "headers": [{"name": "Message-ID", "value": message_id}]}}
+
+    gmail = _Gmail(
+        {
+            "users.threads.get": {
+                "id": "t1",
+                "messages": [
+                    message("<first@example.com>", {"mimeType": "text/plain"}),
+                    message("<last@example.com>", {"mimeType": "text/plain"}),
+                    message("<reaction-1@example.com>", reaction),
+                    message("<reaction-2@example.com>", reaction),
+                ],
+            },
+            "users.drafts.create": {"id": "d1", "message": {"id": "m1", "threadId": "t1"}},
+        }
+    )
+    _call(monkeypatch, gmail_drafts, gmail, "save_draft", {"subject": "Re: Plan", "text_body": "Hi", "thread_id": "t1"})
+
+    sent = gmail.calls_to("users.drafts.create")[0].kwargs["body"]["message"]
+    assert sent["threadId"] == "t1"
+    mime = base64.urlsafe_b64decode(sent["raw"] + "=" * (-len(sent["raw"]) % 4)).decode()
+    assert "In-Reply-To: <last@example.com>" in mime
+    assert "reaction-" not in mime
 
 
 # --- labels, filters, forwarding, vacation --------------------------------------
