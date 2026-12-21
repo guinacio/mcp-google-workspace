@@ -10,13 +10,16 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 ### Changed
 
 - **Fewer questions by default.** `MCP_CONSENT` has a new default, `essential`:
-  the server asks before a call reaches other people, opens access, or destroys
-  something for good, and no longer before recoverable changes: changing or
+  the server asks before a call emails calendar guests, posts to Chat, opens
+  access, or destroys something for good. It no longer asks before mail is sent
+  (`gmail_send_email`, `gmail_reply`, `gmail_send_draft`): the client's own
+  permission prompt covers that, and a client set to always allow those tools
+  sends with no question. Nor does it ask before recoverable changes: changing or
   trashing 10 or more messages, deleting a draft, task, filter or forwarding
   address, removing access to a file or Keep note, raw Docs, Sheets and Slides
   batch updates, raw Forms batch updates without a delete, removing event
   attachments, and event changes that email no guests. Set
-  `MCP_CONSENT=required` for the previous behavior. A deployment that already
+  `MCP_CONSENT=required` for the previous behavior, including a question before every send. A deployment that already
   sets `MCP_CONSENT` is unaffected. Tool descriptions say what asks by default;
   `destructiveHint` is unchanged. The `.mcpb` has the setting as "When To Ask
   First".

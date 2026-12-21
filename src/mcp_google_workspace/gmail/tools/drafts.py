@@ -364,7 +364,7 @@ def register(server: FastMCP) -> None:
         draft_id: str,
         ctx: Context | None = None,
     ) -> dict[str, Any]:
-        """Send an existing Gmail draft exactly as saved; Gmail removes it from Drafts once sent. Check its content with gmail_list_drafts (draft_id) and change it with gmail_save_draft first; gmail_send_email sends new mail without a draft. Returns status 'sent' with the sent message's message_id, thread_id and label_ids, or status 'cancelled' if the user declines. The user is asked to approve the send first, shown the draft's recipients, subject, attachments and body."""
+        """Send an existing Gmail draft exactly as saved; Gmail removes it from Drafts once sent. Check its content with gmail_list_drafts (draft_id) and change it with gmail_save_draft first; gmail_send_email sends new mail without a draft. Returns status 'sent' with the sent message's message_id, thread_id and label_ids, or status 'cancelled' if the user declines. Sends at once unless this server is set to ask first (MCP_CONSENT), so make sure the user wants this draft sent before calling."""
         request = SendDraftRequest(draft_id=draft_id)
         service = gmail_service()
         LOGGER.debug(f"Sending Gmail draft {request.draft_id}.")

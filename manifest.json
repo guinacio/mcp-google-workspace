@@ -103,7 +103,7 @@
     "consent": {
       "type": "string",
       "title": "When To Ask First",
-      "description": "essential (default) asks before email or invitations go out, files are shared, or something is permanently deleted; required also asks about bulk edits and other recoverable changes; off never asks.",
+      "description": "essential (default) asks before guests are emailed an invitation, files are shared, or something is permanently deleted; required also asks before every email, bulk edit and other recoverable change; off never asks. Your Claude app can ask before any tool, whatever is set here.",
       "default": "essential",
       "required": false
     },

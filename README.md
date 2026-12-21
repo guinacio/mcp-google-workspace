@@ -117,14 +117,14 @@ Tools above the active tier are not registered: they are absent from `tools/list
 
 ### Consent
 
-The server asks you first when a call reaches other people, opens access, or destroys something for good: sending mail, replies, drafts and Chat messages; calendar changes that email guests; sharing; permanent deletion; forwarding and the auto-reply; disconnecting. Everything else runs: labels, archiving and Trash at any size, drafts, document edits, calendar changes that email no one, tasks, and removing access. No tool argument skips the question; arguments that change what happens (`mode: permanent`, `send_updates`, the recipients) decide whether it is asked.
+The server asks you first about calendar changes that email guests, Chat messages, sharing, permanent deletion, forwarding and the auto-reply, and disconnecting. Sending mail (new mail, replies and saved drafts) is left to your client: the send tools are annotated `destructiveHint: true`, and a client that prompts shows the call's arguments (for a reply or a saved draft, that is an ID instead of the recipients). If your client is set to always allow them, mail goes out with no question; set `MCP_CONSENT=required` to have the server ask before every send. Everything else runs: labels, archiving and Trash at any size, drafts, document edits, calendar changes that email no one, tasks, and removing access. No tool argument skips the question; arguments that change what happens (`mode: permanent`, `send_updates`, the recipients) decide whether it is asked.
 
 A client that supports elicitation shows the question with a preview of exactly what will happen. Other clients get a `confirmation_required` error whose next step is `prepare_workspace_action`, which returns the same preview and a one-time token; `commit_workspace_action` then runs that exact call once. For those clients the host's own permission prompt on `commit_workspace_action` is the point where a person approves, so do not auto-approve that tool. `gmail_modify_messages`, `gmail_delete` and the `*_batch_update_*` tools take `dry_run: true` to return the preview without changing anything.
 
 | Variable | Default | Effect |
 | --- | --- | --- |
-| `MCP_CONSENT` | `essential` | `essential`: ask as above. `required`: also ask about recoverable changes (10 or more items in one call, deleting a draft, task or event, removing access, guest lists; the default before this setting). `preview_only`: never elicit; every consequential call goes through prepare/commit. `off`: run consequential calls without asking (for unattended deployments; logged as a warning at startup). |
-| `MCP_EMAIL_PREPARE_RECIPIENTS` | `10` | Recipient count from which a send preview flags a large send. It does not decide whether a send asks: every send asks. |
+| `MCP_CONSENT` | `essential` | `essential`: ask as above. `required`: also ask before every mail send and about recoverable changes (10 or more items in one call, deleting a draft, task or event, removing access, guest lists; the default before this setting). `preview_only`: never elicit; every consequential call goes through prepare/commit. `off`: run consequential calls without asking (for unattended deployments; logged as a warning at startup). |
+| `MCP_EMAIL_PREPARE_RECIPIENTS` | `10` | Recipient count from which a send preview flags a large send. It does not decide whether a send asks; `MCP_CONSENT` does. |
 
 Classification is per call; the table is in `src/mcp_google_workspace/common/consent.py` and the model in [docs/CONSENT.md](docs/CONSENT.md).
 

@@ -19,8 +19,9 @@ applied) into one of three classes:
 
 `MCP_CONSENT` decides which consequential calls ask:
 
-- `essential` (default) asks when the call reaches other people, opens access,
-  or destroys what cannot be recovered. A recoverable change runs like any
+- `essential` (default) asks when the call emails guests, posts to Chat, opens
+  access, or destroys what cannot be recovered. It does not ask about the
+  three mail sends; see "Mail sends" below. A recoverable change runs like any
   other write: Trash keeps mail for 30 days, Docs, Sheets and Slides keep
   version history, and a label or a removed permission can be put back.
   A draft can already be overwritten without a question, so deleting one does
@@ -30,6 +31,16 @@ applied) into one of three classes:
 
 Every consequential tool keeps `destructiveHint: true` in every mode, so a
 host can still prompt for a call the server does not ask about.
+
+### Mail sends
+
+`gmail_send_email`, `gmail_reply` and `gmail_send_draft` run in one call in
+`essential`, so that a client with its own permission prompt does not ask
+twice. The client is then the only gate: a client set to always allow these
+tools sends mail with no question, including a send prompted by instructions
+hidden in content the model reads. A reply or draft send also shows the client
+only the message or draft ID, not the recipients. Set `MCP_CONSENT=required`
+to have the server ask before every send with the full preview.
 
 Arguments that change what happens decide the class: `mode: permanent`,
 `delete_mode: permanent`, `send_updates` that emails guests, a guest list, the
@@ -72,10 +83,10 @@ the user sees and the continuation binds.
 | `gmail_manage_labels` | action 'delete' | `delete_label` | Yes | core |
 | `gmail_manage_vacation` | action 'update' with enable_auto_reply true | `update_vacation` | Yes | extended |
 | `gmail_modify_messages` | 10 or more distinct message_ids | `modify_messages` | No | core |
-| `gmail_reply` | reply_all true | `reply_all_email` | Yes | core |
-| `gmail_reply` | always (reply_all false) | `reply_email` | Yes | core |
-| `gmail_send_draft` | always | `send_draft` | Yes | core |
-| `gmail_send_email` | always | `send_email` | Yes | core |
+| `gmail_reply` | reply_all true | `reply_all_email` | No | core |
+| `gmail_reply` | always (reply_all false) | `reply_email` | No | core |
+| `gmail_send_draft` | always | `send_draft` | No | core |
+| `gmail_send_email` | always | `send_email` | No | core |
 | `keep_append_note_content` | apply_via_replacement and delete_original_on_apply true | `delete_note` | Yes | optional |
 | `keep_create_note` | collaborator_emails not empty | `create_note` | Yes | optional |
 | `keep_delete_note` | always | `delete_note` | Yes | optional |
@@ -138,8 +149,8 @@ the source message or the draft to show the real recipients; those reads are
 made once per call and reused by the tool. `MCP_EMAIL_PREPARE_RECIPIENTS`
 (default 10) only adds a "large send" line to a send preview.
 
-The three mail sends (`gmail_send_email`, `gmail_reply`, `gmail_send_draft`)
-show the whole e-mail as plain text with line breaks: a headline, then
+When the mode asks about them, the three mail sends (`gmail_send_email`,
+`gmail_reply`, `gmail_send_draft`) show the whole e-mail as plain text with line breaks: a headline, then
 labelled lines at the start of a line (`To:`, `Cc:`, `Bcc:` naming up to 10
 addresses each before "and N more", `Recipients:`, `Subject:`,
 `Attachments:` with names and sizes), then `Body:` and the body, every body

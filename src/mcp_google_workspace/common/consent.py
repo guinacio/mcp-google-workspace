@@ -15,9 +15,11 @@ arguments, into one of three risk classes:
     more items in one call.
 
 ``MCP_CONSENT`` decides which consequential calls ask. The default,
-``essential``, asks only when a call reaches other people, opens access, or
-destroys what cannot be recovered; a recoverable change (labels, Trash, a
-document with version history, removing access) runs like any other write. No
+``essential``, asks only when a call invites guests, posts to Chat, opens
+access, or destroys what cannot be recovered. A recoverable change (labels,
+Trash, a document with version history, removing access) runs like any other
+write, and so do the mail sends: approving those is left to the host app, which
+sees ``destructiveHint`` and the full arguments. No
 tool argument can skip a question the active mode asks. The confirmation guard
 around every async tool body (``common/confirmation.py``) calls
 :func:`enforce_consent` before the body runs, on every execution path (direct call, the ``call_tool`` search
@@ -144,8 +146,9 @@ class Trigger:
     #: Ask with an explicit ``confirm`` checkbox instead of a yes/no value.
     explicit_confirm: bool = False
     #: Whether the call is also asked about in the default ``essential`` mode:
-    #: it reaches other people, opens access, or destroys what cannot be
-    #: recovered. ``_never`` marks everyday changes only ``required`` asks about.
+    #: it invites guests, posts to Chat, opens access, or destroys what cannot
+    #: be recovered. ``_never`` marks everyday changes, and the mail sends the
+    #: host app asks about, which only ``required`` asks about here.
     essential: Callable[[Arguments], bool] = _always
 
 
@@ -883,15 +886,15 @@ CONSENT_TABLE: Final[dict[str, ToolPolicy]] = {
         "write",
         idempotent=False,
         triggers=(
-            Trigger("reply_all_email", lambda a: a.get("reply_all") is True, "reply_all true", explicit_confirm=True),
-            Trigger("reply_email", _always, "always (reply_all false)", explicit_confirm=True),
+            Trigger("reply_all_email", lambda a: a.get("reply_all") is True, "reply_all true", explicit_confirm=True, essential=_never),
+            Trigger("reply_email", _always, "always (reply_all false)", explicit_confirm=True, essential=_never),
         ),
         preview=_reply_preview,
     ),
     "gmail_save_draft": _write(),
     "gmail_search_emails": READ,
-    "gmail_send_draft": _always_ask("send_draft", _send_draft_preview, idempotent=False, explicit=True),
-    "gmail_send_email": _always_ask("send_email", _send_email_preview, idempotent=False, explicit=True),
+    "gmail_send_draft": _always_ask("send_draft", _send_draft_preview, idempotent=False, explicit=True, essential=_never),
+    "gmail_send_email": _always_ask("send_email", _send_email_preview, idempotent=False, explicit=True, essential=_never),
     # --- calendar -------------------------------------------------------------
     "calendar_create_event": ToolPolicy(
         "write",

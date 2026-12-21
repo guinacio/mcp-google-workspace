@@ -23,13 +23,18 @@ if str(ROOT / "tests") not in sys.path:
 
 from contracts.confirmation_sites import CONSENT_CASES, FULL_TABLE_ENV, GoogleRecorder, mutations  # noqa: E402
 
-#: Recoverable changes that reach nobody else: no question by default.
+#: No question by default: recoverable changes, and the mail sends left to the host app.
 RUNS = {
     ("gmail_delete", "batch_trash"),
     ("gmail_delete_draft", "delete_draft"),
     ("gmail_manage_filters", "delete_filter"),
     ("gmail_manage_forwarding", "delete_forwarding_address"),
     ("gmail_modify_messages", "modify_messages"),
+    # Mail sends: the host app's own prompt is the gate.
+    ("gmail_reply", "reply_all_email"),
+    ("gmail_reply", "reply_email"),
+    ("gmail_send_draft", "send_draft"),
+    ("gmail_send_email", "send_email"),
     ("calendar_create_event", "create_event"),  # guests, but nobody is emailed
     ("calendar_delete_event", "delete_event"),
     ("calendar_set_event_attachments", "remove_event_attachment"),
@@ -94,7 +99,6 @@ def test_every_row_either_asks_or_runs_as_listed(tool: str, action: str) -> None
         ("calendar_set_event_attachments", {"event_id": "e1", "remove": [{"file_id": "f1"}], "send_updates": "all"}),
         ("forms_batch_update_form", {"form_id": "f1", "requests": [{"deleteItem": {"location": {"index": 0}}}]}),
         ("gmail_delete", {"message_ids": [f"m{i}" for i in range(20)], "mode": "permanent"}),
-        ("gmail_send_email", {"to": ["a@example.com"], "subject": "s", "text_body": "b"}),
         ("drive_share_file", {"file_id": "f1", "type": "anyone", "role": "reader"}),
     ],
 )
@@ -126,6 +130,37 @@ def test_everyday_changes_run_in_one_call_without_elicitation(
     assert "confirmation_required" not in str(result.structured_content)
     assert mutations(google_calls)
     assert not any("batchDelete" in call for call in google_calls)
+
+
+@pytest.mark.parametrize(
+    ("tool", "action"),
+    [
+        ("gmail_send_email", "send_email"),
+        ("gmail_reply", "reply_email"),
+        ("gmail_reply", "reply_all_email"),
+        ("gmail_send_draft", "send_draft"),
+    ],
+)
+def test_mail_sends_run_once_by_default_and_ask_when_required(
+    workspace: FastMCP, google_calls: list[str], monkeypatch: pytest.MonkeyPatch, tool: str, action: str
+) -> None:
+    arguments = CONSENT_CASES[(tool, action)]
+    result = _call(workspace, tool, arguments)
+    assert "confirmation_required" not in str(result.structured_content)
+    assert len(mutations(google_calls)) == 1
+
+    google_calls.clear()
+    monkeypatch.setenv("MCP_CONSENT", "required")
+    asked = _call(workspace, tool, arguments)
+    assert asked.structured_content["code"] == "confirmation_required"
+    assert mutations(google_calls) == []
+
+
+def test_an_invalid_recipient_is_refused_without_the_preview(workspace: FastMCP, google_calls: list[str]) -> None:
+    """The preview used to check addresses first; a direct send still refuses a bad one."""
+    result = _call(workspace, "gmail_send_email", {"to": ["not an address"], "subject": "s", "text_body": "b"})
+    assert result.is_error is True
+    assert mutations(google_calls) == []
 
 
 def test_dry_run_reports_what_the_active_mode_would_ask(
