@@ -7,6 +7,16 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ## Unreleased
 
+### Changed
+
+- **One click to approve.** The server's questions no longer have a checkbox to
+  tick before accepting: accepting the form is the approval. Accepting with the
+  box unticked used to cancel the action and report that the user declined. The
+  form now has one optional choice, `decision` (`Approve` by default, or
+  `Do not approve`). Answers with the earlier `value` or `confirm` boolean still
+  work. A question left open across the upgrade is refused with
+  `confirmation_invalid`; call the tool again.
+
 ## 2.3.0 — 2026-12-21
 
 A minor release: the server asks fewer questions by default, a local install
@@ -18,13 +28,6 @@ upload store and the operation records are unchanged.
 
 ### Changed
 
-- **One click to approve.** The server's questions no longer have a checkbox to
-  tick before accepting: accepting the form is the approval. Accepting with the
-  box unticked used to cancel the action and report that the user declined. The
-  form now has one optional choice, `decision` (`Approve` by default, or
-  `Do not approve`). Answers with the earlier `value` or `confirm` boolean still
-  work. A question left open across the upgrade is refused with
-  `confirmation_invalid`; call the tool again.
 - **Fewer questions by default.** `MCP_CONSENT` has a new default, `essential`:
   the server asks before a call emails calendar guests, posts to Chat, opens
   access, or destroys something for good. It no longer asks before mail is sent

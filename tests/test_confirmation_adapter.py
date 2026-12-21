@@ -198,7 +198,7 @@ def test_decline_and_cancel_do_not_mutate(action: str) -> None:
         (None, True),
         ({"decision": "Approve"}, True),
         ({"decision": "Do not approve"}, False),
-        # The checkbox answers of releases up to 2.2.
+        # The checkbox answers of releases up to 2.3.
         ({"value": True}, True),
         ({"confirm": True}, True),
         ({"value": False}, False),
@@ -307,12 +307,13 @@ def test_a_declined_continuation_cannot_be_reused_to_accept() -> None:
     "responses",
     [
         {"confirm": mcp_types.ElicitResult(action="accept", content={"decision": "yes"})},
+        {"confirm": mcp_types.ElicitResult(action="accept", content={"decision": True})},
         {"confirm": mcp_types.ElicitResult(action="accept", content={"value": 1})},
         {"confirm": mcp_types.ElicitResult(action="accept", content={"approve": True})},
         {"confirm": mcp_types.ElicitResult(action="accept", content={"decision": "Approve", "extra": True})},
         {"confirm": mcp_types.ListRootsResult(roots=[])},
     ],
-    ids=["string", "integer", "wrong-field", "extra-field", "roots-result"],
+    ids=["string", "boolean", "integer", "wrong-field", "extra-field", "roots-result"],
 )
 def test_answer_of_the_wrong_type_is_rejected(responses: dict[str, Any]) -> None:
     ask = _ask()
