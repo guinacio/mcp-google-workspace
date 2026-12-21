@@ -589,8 +589,8 @@ async def prepare_workspace_action(
         ),
     ],
 ) -> dict[str, object] | ToolResult:
-    """Preview a consequential call (sending mail, sharing, permanent deletion, forwarding, a bulk change) and
-    bind it to a one-time commit token, for clients that cannot ask the user directly: a direct call of such a
+    """Preview a consequential call (sending mail, sharing, permanent deletion, forwarding) and bind it to
+    a one-time commit token, for clients that cannot ask the user directly: a direct call of such a
     tool fails with confirmation_required and names this tool as the next step. Nothing runs here. Returns
     status 'prepared', action, preview (the exact text to show the user before committing), commit_token,
     expires_at (epoch seconds, 10 minutes ahead by default) and next_action; a call that needs no consent fails

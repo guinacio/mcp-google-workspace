@@ -18,6 +18,9 @@ from mcp_google_workspace.calendar.presentation import event_envelope
 from mcp_google_workspace.calendar.server import calendar_mcp
 from mcp_google_workspace.server import workspace_mcp
 
+# These tests exercise the consent machinery on every row of the table.
+pytestmark = pytest.mark.usefixtures("ask_about_everything")
+
 
 def test_validate_and_fix_datetime_adds_timezone():
     result = _validate_and_fix_datetime("2026-02-28T10:30:00", "UTC")

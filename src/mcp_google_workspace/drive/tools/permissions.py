@@ -284,7 +284,7 @@ def register(server: FastMCP) -> None:
         permission_id: str,
         ctx: Context | None = None,
     ) -> dict[str, Any]:
-        """Revoke one person's, group's, domain's or link's access to a Drive file or folder. Find the permission_id with drive_list_permissions; to lower access instead of removing it use drive_share_file with permission_id. Returns status 'ok' with file_id and permission_id, or status 'cancelled' if the user declines. It asks the user to confirm first; undo by granting access again with drive_share_file."""
+        """Revoke one person's, group's, domain's or link's access to a Drive file or folder. Find the permission_id with drive_list_permissions; to lower access instead of removing it use drive_share_file with permission_id. Returns status 'ok' with file_id and permission_id, or status 'cancelled' if the user declines. Undo by granting access again with drive_share_file."""
         request = DeletePermissionRequest(
             file_id=file_id,
             permission_id=permission_id,

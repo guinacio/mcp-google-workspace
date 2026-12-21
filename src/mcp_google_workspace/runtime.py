@@ -54,6 +54,16 @@ class TokenStorageSettings:
     keyring: FernetKeyring
 
 
+def is_local_runtime() -> bool:
+    """Whether this process is the local stdio server (``bundle_entry``), not an HTTP deployment."""
+    return os.getenv("MCP_RUNTIME_MODE", "").strip().lower() == "bundle"
+
+
+def local_home_dir() -> Path:
+    """The local stdio server's default folder: ``credentials.json`` and the encrypted tokens."""
+    return Path.home() / ".mcp-google-workspace"
+
+
 def _env_truthy(value: str | None) -> bool:
     if value is None:
         return False
@@ -166,9 +176,12 @@ def get_token_storage_settings() -> TokenStorageSettings:
     raw_dir = os.getenv("MCP_USER_TOKEN_DIR", "").strip()
     if not raw_dir:
         credentials_dir = os.getenv("MCP_CREDENTIALS_DIR", "").strip()
-        if not credentials_dir:
+        if credentials_dir:
+            raw_dir = str(Path(credentials_dir) / "workspace-user-tokens")
+        elif is_local_runtime():
+            raw_dir = str(local_home_dir() / "workspace-user-tokens")
+        else:
             raise ValueError("MCP_USER_TOKEN_DIR is required when MCP_CREDENTIALS_DIR is not configured.")
-        raw_dir = str(Path(credentials_dir) / "workspace-user-tokens")
     keyring = FernetKeyring.from_environment()
     legacy_key = os.getenv("MCP_TOKEN_ENCRYPTION_KEY", "").strip()
     return TokenStorageSettings(

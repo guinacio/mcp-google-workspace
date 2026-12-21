@@ -141,9 +141,10 @@ def test_extract_message_bodies():
     assert "<p>html</p>" in bodies["html"]
 
 
+@pytest.mark.usefixtures("ask_about_everything")
 @pytest.mark.parametrize("accepted", [False, True])
-def test_send_email_always_asks_before_sending(monkeypatch, accepted) -> None:
-    """There is no flag to skip the question: every send is previewed and asked first."""
+def test_send_email_asks_before_sending_when_required(monkeypatch, accepted) -> None:
+    """Under ``MCP_CONSENT=required`` no argument skips the question: every send is previewed and asked first."""
     assert "confirm_send" not in SendEmailRequest.model_fields
     service, execute, sent_bodies = _reply_api({"id": "unused", "threadId": "thread-new"})
     capture = _ToolCapture()
@@ -254,6 +255,7 @@ def test_reply_all_includes_participants_once_and_excludes_self(
     assert str(message["References"]) == "<source-2@example.com>"
 
 
+@pytest.mark.usefixtures("ask_about_everything")
 @pytest.mark.parametrize("reply_all", [False, True])
 def test_declined_reply_sends_nothing(monkeypatch, reply_all) -> None:
     source = {

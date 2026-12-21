@@ -63,6 +63,9 @@ if str(ROOT / "tests") not in sys.path:
 from consent_testing import asks, classify_tools  # noqa: E402
 from contracts.confirmation_sites import OPTIONAL_FLAGS, GoogleRecorder, answer, mutations  # noqa: E402
 
+# These tests exercise the consent machinery on every row of the table.
+pytestmark = pytest.mark.usefixtures("ask_about_everything")
+
 
 def _ask_result() -> InputRequiredToolResult:
     return InputRequiredToolResult(
