@@ -93,7 +93,7 @@ locally the same way: `uv run python scripts/verify_mcpb_bundle.py`
 
 ## Manual Validation
 
-1. Run `pytest tests/test_bundle_manifest.py tests/test_bundle_runtime.py tests/test_auth_scopes.py tests/test_composition.py tests/test_prefab_render_cache.py`.
+1. Run `pytest tests/test_bundle_manifest.py tests/test_bundle_runtime.py tests/test_auth_scopes.py tests/test_composition.py`.
 2. Run `uv run python scripts/build_mcpb.py`.
 3. Inspect the archive and confirm it contains `manifest.json`, `pyproject.toml`, and `src/`, but not credentials or `node_modules`.
 4. Start the bundle entrypoint locally with `uv run python -m mcp_google_workspace.bundle_entry`.

@@ -7,6 +7,30 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ## Unreleased
 
+### Changed
+
+- **FastMCP and fastmcp-tasks 4.2.10 (from 4.1.6), MCP SDK 2.4.0 (from 2.3.0).**
+  Bearer tokens are now also rejected before their `nbf` time by FastMCP
+  itself, and FastMCP's fixes since 4.1.6 are included. Upgrade HTTP replicas
+  and task workers together.
+- **Upload picker addresses follow FastMCP 4.2.** The picker's view URI is now
+  `ui://prefab/renderer/<digest>/renderer.html`; the previous URI stays
+  readable. The app-only callbacks behind it are addressed as
+  `__<hash>_store_files` and `__<hash>_delete_file`, so a picker that was
+  opened before the upgrade has to be opened again. Tool names are unchanged.
+- **HTTP status of JSON-RPC errors (MCP SDK 2.4).** On MCP 2026-07-28 requests,
+  an unknown tool or a refused confirmation continuation is returned with HTTP
+  200 and the same JSON-RPC error as before; HTTP 400 is kept for malformed
+  requests.
+- Prompt arguments that are plain strings no longer carry a generated
+  "matching the following JSON schema" description.
+
+### Removed
+
+- The process-wide cache that patched a private FastMCP function to avoid
+  rebuilding the picker view on every listing. FastMCP 4.2 loads the view only
+  when a host reads it.
+
 ## 2.2.0 — 2026-11-27
 
 A minor release: the confirmation asked before an e-mail is sent now shows the

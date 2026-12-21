@@ -23,7 +23,7 @@ import pytest
 from cryptography.fernet import Fernet
 from fastmcp import Client, FastMCP
 from fastmcp.server.auth.providers.jwt import StaticTokenVerifier
-from fastmcp.server.providers.addressing import hash_tool
+from fastmcp.server.providers.addressing import hashed_backend_name
 from starlette.testclient import TestClient
 
 import mcp_google_workspace.apps.tools as apps_tools
@@ -41,7 +41,7 @@ TOKENS: dict[str, dict[str, Any]] = {
     "alice-second-client": {"client_id": "host-b", "iss": ISSUER, "sub": "alice", "scopes": []},
     "bob-token": {"client_id": "host-a", "iss": ISSUER, "sub": "bob", "scopes": []},
 }
-STORE_FILES = f"{hash_tool('Workspace Files', 'store_files')}_store_files"
+STORE_FILES = hashed_backend_name("Workspace Files", "store_files")
 
 
 class _SyncPipeline:
