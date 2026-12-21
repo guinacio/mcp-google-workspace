@@ -55,7 +55,7 @@ def answer_consent(monkeypatch: pytest.MonkeyPatch, answer: bool) -> ConsentAnsw
 WRITE = ToolPolicy("write")
 
 
-def asks(action: str, preview: Callable[[Mapping[str, Any]], str], *, explicit: bool = False) -> ToolPolicy:
+def asks(action: str, preview: Callable[[Mapping[str, Any]], str]) -> ToolPolicy:
     """A synthetic tool every call of which needs consent, previewed by ``preview``."""
 
     async def render(arguments: Mapping[str, Any], _action: str | None) -> str:
@@ -64,7 +64,7 @@ def asks(action: str, preview: Callable[[Mapping[str, Any]], str], *, explicit: 
     return ToolPolicy(
         "write",
         idempotent=False,
-        triggers=(Trigger(action, lambda _arguments: True, "always", explicit_confirm=explicit),),
+        triggers=(Trigger(action, lambda _arguments: True, "always"),),
         preview=render,
     )
 
