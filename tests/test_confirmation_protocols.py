@@ -33,11 +33,14 @@ import mcp_types
 import pytest
 from fastmcp import Client, FastMCP
 from fastmcp.client.elicitation import ElicitResult
+from fastmcp.utilities.tasks import TaskConfig
 from fastmcp_tasks import call_tool_task
 
 import mcp_google_workspace.auth.google_auth as google_auth
 import mcp_google_workspace.auth.google_oauth as google_oauth
 import mcp_google_workspace.server as server_module
+from mcp_google_workspace.common.consent import CONSENT_TABLE
+from mcp_google_workspace.common.fastmcp_compat import local_tools
 from mcp_google_workspace.common.operations import OperationStore, memory_operation_store, set_operation_store
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -46,8 +49,6 @@ if str(ROOT / "tests") not in sys.path:
 
 from contracts.confirmation_sites import (  # noqa: E402
     CONFIRMATION_SITES,
-    FOREGROUND_SITE_IDS,
-    FOREGROUND_SITES,
     FULL_TABLE_ENV,
     OPTIONAL_FLAGS,
     SITE_IDS,
@@ -185,7 +186,7 @@ def _message(result: mcp_types.InputRequiredResult) -> str:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(("tool", "arguments"), FOREGROUND_SITES, ids=FOREGROUND_SITE_IDS)
+@pytest.mark.parametrize(("tool", "arguments"), CONFIRMATION_SITES, ids=SITE_IDS)
 def test_modern_ask_round_returns_input_required_before_any_mutation(
     workspace: FastMCP, google_calls: list[str], tool: str, arguments: dict[str, Any]
 ) -> None:
@@ -205,7 +206,7 @@ def test_modern_ask_round_returns_input_required_before_any_mutation(
     assert request.params.requested_schema["properties"][expected_field]["type"] == "boolean"
 
 
-@pytest.mark.parametrize(("tool", "arguments"), FOREGROUND_SITES, ids=FOREGROUND_SITE_IDS)
+@pytest.mark.parametrize(("tool", "arguments"), CONFIRMATION_SITES, ids=SITE_IDS)
 def test_modern_accept_executes_exactly_once(
     workspace: FastMCP,
     google_calls: list[str],
@@ -224,7 +225,7 @@ def test_modern_accept_executes_exactly_once(
 
 
 @pytest.mark.parametrize("action", ["decline", "cancel"])
-@pytest.mark.parametrize(("tool", "arguments"), FOREGROUND_SITES, ids=FOREGROUND_SITE_IDS)
+@pytest.mark.parametrize(("tool", "arguments"), CONFIRMATION_SITES, ids=SITE_IDS)
 def test_modern_decline_or_cancel_executes_nothing(
     workspace: FastMCP, google_calls: list[str], tool: str, arguments: dict[str, Any], action: str
 ) -> None:
@@ -267,7 +268,7 @@ async def _invoke(
         return await client.call_tool(tool, arguments, raise_on_error=False)
 
 
-@pytest.mark.parametrize(("tool", "arguments"), FOREGROUND_SITES, ids=FOREGROUND_SITE_IDS)
+@pytest.mark.parametrize(("tool", "arguments"), CONFIRMATION_SITES, ids=SITE_IDS)
 def test_modern_client_driver_answers_and_completes(
     workspace: FastMCP,
     google_calls: list[str],
@@ -431,7 +432,7 @@ def test_uncommitted_or_expired_token_executes_nothing(
     assert mutations(google_calls) == []
 
 
-@pytest.mark.parametrize(("tool", "arguments"), FOREGROUND_SITES, ids=FOREGROUND_SITE_IDS)
+@pytest.mark.parametrize(("tool", "arguments"), CONFIRMATION_SITES, ids=SITE_IDS)
 def test_prepare_and_elicitation_show_the_same_preview(
     workspace: FastMCP, google_calls: list[str], tool: str, arguments: dict[str, Any]
 ) -> None:
@@ -490,14 +491,38 @@ def test_a_client_that_can_ask_is_still_asked_when_it_commits(
 
 
 # ---------------------------------------------------------------------------
-# Background tasks (the task-capable table tools)
+# Background tasks (no table tool is published as one; see TASK_SITES)
 # ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def batch_updates_as_tasks(workspace: FastMCP, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make the raw batchUpdate tools task-capable, as a future slow tool would be."""
+    for name in ("docs_mcp", "forms_mcp", "sheets_mcp", "slides_mcp"):
+        for tool in local_tools(getattr(server_module, name)):
+            if tool.name.startswith("batch_update_"):
+                monkeypatch.setattr(tool, "task_config", TaskConfig(mode="optional"))
+
+
+def test_no_tool_that_can_ask_is_published_as_a_background_task(workspace: FastMCP) -> None:
+    """An ask in a task reaches the user late and only through polling."""
+
+    async def tasks() -> set[str]:
+        return {
+            tool.name
+            for tool in await workspace.list_tools(run_middleware=False)
+            if tool.task_config.supports_tasks()
+        }
+
+    asking = {name for name, policy in CONSENT_TABLE.items() if policy.may_be_consequential}
+    assert anyio.run(tasks) & asking == set()
 
 
 @pytest.mark.parametrize("answer_with", ["accept", "decline"])
 @pytest.mark.parametrize(("tool", "arguments"), TASK_SITES, ids=TASK_SITE_IDS)
 def test_task_mode_call_parks_for_consent(
     workspace: FastMCP,
+    batch_updates_as_tasks: None,
     google_calls: list[str],
     monkeypatch: pytest.MonkeyPatch,
     tool: str,
@@ -533,6 +558,7 @@ def test_task_mode_call_parks_for_consent(
 @pytest.mark.parametrize(("tool", "arguments"), TASK_SITES, ids=TASK_SITE_IDS)
 def test_task_that_could_never_ask_is_refused_before_it_is_created(
     workspace: FastMCP,
+    batch_updates_as_tasks: None,
     google_calls: list[str],
     monkeypatch: pytest.MonkeyPatch,
     tool: str,

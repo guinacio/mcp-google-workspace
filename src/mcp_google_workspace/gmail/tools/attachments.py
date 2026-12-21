@@ -19,7 +19,7 @@ LOGGER = logging.getLogger(__name__)
 
 
 def register(server: FastMCP) -> None:
-    @server.tool(name="download_attachment", task=True)
+    @server.tool(name="download_attachment")
     async def download_attachment(
         message_id: str,
         attachment_id: Annotated[
