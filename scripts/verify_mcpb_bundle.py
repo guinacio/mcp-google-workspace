@@ -34,7 +34,7 @@ from pathlib import Path
 import anyio
 from fastmcp import Client
 from fastmcp.client.transports import StdioTransport
-from fastmcp.server.providers.addressing import hash_tool
+from fastmcp.server.providers.addressing import hashed_backend_name
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -76,8 +76,8 @@ async def _run_lifecycle(bundle_dir: Path) -> None:
         cwd=str(bundle_dir),
         keep_alive=True,
     )
-    store_tool = f"{hash_tool('Workspace Files', 'store_files')}_store_files"
-    delete_tool = f"{hash_tool('Workspace Files', 'delete_file')}_delete_file"
+    store_tool = hashed_backend_name("Workspace Files", "store_files")
+    delete_tool = hashed_backend_name("Workspace Files", "delete_file")
     content = b"mcpb bundle lifecycle check"
 
     _log("Starting the extracted bundle over stdio and listing tools ...")

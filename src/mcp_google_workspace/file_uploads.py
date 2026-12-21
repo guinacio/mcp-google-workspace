@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+from collections.abc import Sequence
 import copy
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -23,7 +24,10 @@ import zipfile
 from cryptography.fernet import InvalidToken
 from fastmcp import Context
 from fastmcp.apps.file_upload import FileUpload
+from fastmcp.resources import Resource, ResourceResult
 from fastmcp.server.dependencies import get_access_token
+from fastmcp.server.middleware import CallNext, Middleware, MiddlewareContext
+import mcp_types
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -32,10 +36,53 @@ from .common.crypto import FernetKeyring
 from .common.errors import RecoverableToolError
 from .common.fastmcp_compat import local_tools, remove_local_tool
 from .common.component_annotations import consent_hints, flow_description, simplify_optional_properties
-from .common.prefab_render_cache import WIDGET_DESCRIPTION_KEY, install_prefab_resource_cache
 from .runtime import get_token_storage_settings, mcp_app_domain
 
 AUDIT_LOGGER = logging.getLogger("mcp_google_workspace.audit")
+
+# FastMCP serves the picker's Prefab renderer under this prefix; the rest of the
+# URI is a digest of the renderer version, delivery mode and view metadata.
+PICKER_VIEW_URI_PREFIX = "ui://prefab/"
+
+# OpenAI Apps SDK _meta key saying what a view shows. ChatGPT reads it from the
+# view resource, and FastMCP copies only _meta.ui facts there from the tool.
+WIDGET_DESCRIPTION_KEY = "openai/widgetDescription"
+PICKER_VIEW_DESCRIPTION = (
+    "Workspace Files picker: drop or choose files to upload and see or delete the user's "
+    "uploads, which tools that take an uploaded_file (such as drive_upload_file) can then use."
+)
+
+
+class PickerViewMetadataMiddleware(Middleware):
+    """Describe the picker view on its listed resource and on its contents."""
+
+    async def on_list_resources(
+        self,
+        context: MiddlewareContext[mcp_types.ListResourcesRequest],
+        call_next: CallNext[mcp_types.ListResourcesRequest, Sequence[Resource]],
+    ) -> Sequence[Resource]:
+        return [
+            resource.model_copy(update={"meta": _with_view_description(resource.meta)})
+            if str(resource.uri).startswith(PICKER_VIEW_URI_PREFIX)
+            else resource
+            for resource in await call_next(context)
+        ]
+
+    async def on_read_resource(
+        self,
+        context: MiddlewareContext[mcp_types.ReadResourceRequestParams],
+        call_next: CallNext[mcp_types.ReadResourceRequestParams, ResourceResult],
+    ) -> ResourceResult:
+        result = await call_next(context)
+        if str(context.message.uri).startswith(PICKER_VIEW_URI_PREFIX):
+            for content in result.contents:
+                content.meta = _with_view_description(content.meta)
+        return result
+
+
+def _with_view_description(meta: dict[str, Any] | None) -> dict[str, Any]:
+    return {**(meta or {}), WIDGET_DESCRIPTION_KEY: PICKER_VIEW_DESCRIPTION}
+
 
 _prefab_renderer_lock = RLock()
 _prefab_renderer_configured = False
@@ -54,24 +101,20 @@ def configure_prefab_renderer() -> str:
 
     This mutates ``os.environ``, process-wide, because
     ``fastmcp.server.providers.prefab_synthesis._build_resource_for_tool``
-    calls the bare ``prefab_ui.renderer.get_renderer_html()``/``get_renderer_csp()``
-    with no arguments: prefab-ui resolves the renderer mode from the
-    environment (``PREFAB_RENDERER_URL`` / ``PREFAB_BUNDLED_RENDERER``), not
-    from a per-call or per-instance parameter FastMCP exposes. There is no
-    supported way to scope this per server instance or per request in FastMCP
-    4.0.10 / prefab-ui 0.20.2, so it is made explicit instead: a named,
+    resolves the renderer mode from the environment (``PREFAB_RENDERER_URL`` /
+    ``PREFAB_BUNDLED_RENDERER``), not from a per-instance parameter. There is
+    no supported way to scope this per server instance or per request in
+    FastMCP 4.2 / prefab-ui 0.20.2, so it is made explicit instead: a named,
     idempotent, logged function (rather than a bare module-level statement)
     that every caller can invoke safely and tests can assert against
-    directly (``tests/test_prefab_render_cache.py``). It is called once, here,
+    directly (``tests/test_directory_metadata.py``). It is called once, here,
     at import of this module — which is also the module that owns the picker
     provider and therefore the module that must run before FastMCP ever
     synthesizes the picker's renderer resource on a ``resources/list`` or
     ``resources/read`` call.
 
-    Also installs the process-wide Prefab picker resource cache
-    (``common/prefab_render_cache.py``) so the effect of this configuration —
-    and the ~6.6 MB bundled HTML it selects — is computed once per process
-    instead of on every listing/read.
+    FastMCP loads the ~6.6 MB bundled HTML only when a host reads the view,
+    not on ``resources/list``.
 
     ``MCP_PREFAB_RENDERER=cdn`` opts back into prefab-ui's CDN loader (a
     ~0.5 KB stub that loads the pinned renderer from jsDelivr) for hosts whose
@@ -95,7 +138,6 @@ def configure_prefab_renderer() -> str:
         if not _prefab_renderer_configured:
             AUDIT_LOGGER.debug("prefab_renderer_configured mode=%s", mode)
             _prefab_renderer_configured = True
-    install_prefab_resource_cache()
     return mode
 
 
@@ -783,13 +825,8 @@ class WorkspaceFileUpload(FileUpload):
                 meta = dict(component.meta or {})
                 meta["openai/toolInvocation/invoking"] = "Opening Workspace Files…"
                 meta["openai/toolInvocation/invoked"] = "Opened Workspace Files"
-                # What the view shows, for ChatGPT (OpenAI Apps SDK). The
-                # render cache copies it onto the synthesized renderer
-                # resource, where ChatGPT reads it.
-                meta[WIDGET_DESCRIPTION_KEY] = (
-                    "Workspace Files picker: drop or choose files to upload and see or delete the user's "
-                    "uploads, which tools that take an uploaded_file (such as drive_upload_file) can then use."
-                )
+                # PickerViewMetadataMiddleware puts the same text on the view.
+                meta[WIDGET_DESCRIPTION_KEY] = PICKER_VIEW_DESCRIPTION
                 component.meta = meta
             if component.name == "file_manager" and (domain := mcp_app_domain()):
                 # The synthesized renderer resource copies _meta.ui.domain from
