@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 
 import pytest
-from fastmcp.server.providers.addressing import hash_tool
+from fastmcp.server.providers.addressing import hashed_backend_name
 import anyio
 from fastmcp import Client
 from fastmcp.client.transports import StdioTransport
@@ -171,7 +171,7 @@ async def _call_picker_over_bundle_stdio(tmp_path: Path):
         uri = diagnostics.structured_content["resource_uri"]
         contents = await client.read_resource(uri)
         result = await client.call_tool("uploads_file_manager", {})
-        action_tool = f"{hash_tool('Workspace Files', 'store_files')}_store_files"
+        action_tool = hashed_backend_name("Workspace Files", "store_files")
         backend = await client.call_tool(action_tool, {"files": []})
     return names, uri, contents, result, action_tool, backend, diagnostics
 
@@ -207,8 +207,8 @@ def _bundle_transport(tmp_path: Path) -> StdioTransport:
 
 
 async def _upload_lifecycle_over_bundle_stdio(tmp_path: Path):
-    store_tool = f"{hash_tool('Workspace Files', 'store_files')}_store_files"
-    delete_tool = f"{hash_tool('Workspace Files', 'delete_file')}_delete_file"
+    store_tool = hashed_backend_name("Workspace Files", "store_files")
+    delete_tool = hashed_backend_name("Workspace Files", "delete_file")
     content = b"bundle upload persists"
     async with Client(_bundle_transport(tmp_path)) as client:
         assert client.protocol_version == "2026-07-28"

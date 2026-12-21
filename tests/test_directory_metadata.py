@@ -135,6 +135,17 @@ def test_picker_declares_openai_invocation_labels() -> None:
     assert meta["openai/toolInvocation/invoking"] and meta["openai/toolInvocation/invoked"]
 
 
+def test_picker_view_stays_readable_at_its_pre_fastmcp_4_2_address() -> None:
+    # Hosts that cached the catalog before the upgrade still hold this URI.
+    async def run() -> Any:
+        async with Client(workspace_mcp) as client:
+            return (await client.read_resource("ui://prefab/tool/872d2c9e20b2/renderer.html"))[0]
+
+    contents = anyio.run(run)
+    assert contents.mime_type == "text/html;profile=mcp-app"
+    assert (contents.meta or {})["openai/widgetDescription"]
+
+
 def test_picker_view_carries_its_widget_description() -> None:
     async def run() -> tuple[Any, Any]:
         async with Client(workspace_mcp) as client:

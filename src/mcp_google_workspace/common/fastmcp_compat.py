@@ -1,6 +1,6 @@
 """The only module allowed to read FastMCP private registry state.
 
-FastMCP 4.0.10 exposes public *registration* APIs (``FastMCP.add_tool``,
+FastMCP 4.2 exposes public *registration* APIs (``FastMCP.add_tool``,
 ``FastMCP.local_provider.add_tool``/``remove_tool``, ``FastMCPApp.add_tool``,
 ``FastMCP.add_extension``) and asynchronous, transform-applying *listing* APIs
 (``await provider.list_tools()``). It has no public synchronous way to enumerate
@@ -28,7 +28,7 @@ from fastmcp.tools import Tool
 
 _LAYOUT_ERROR = (
     "Installed FastMCP no longer exposes the registry layout this adapter was "
-    "validated against (fastmcp 4.0.x). Re-validate "
+    "validated against (fastmcp 4.2.x). Re-validate "
     "mcp_google_workspace.common.fastmcp_compat before upgrading."
 )
 
@@ -72,10 +72,10 @@ def registered_extensions(server: FastMCP) -> Mapping[str, Any]:
 
 
 async def resolve_called_tool(server: FastMCP, name: str) -> Tool | None:
-    """Resolve a ``tools/call`` name the way FastMCP 4.0.10 dispatches it.
+    """Resolve a ``tools/call`` name the way FastMCP 4.2 dispatches it.
 
     Display names resolve through ``get_tool``; MCP Apps callbacks addressed
-    by their hashed backend name (``<digest>_<local name>``) resolve through
+    by their hashed backend name (``__<digest>_<local name>``) resolve through
     ``get_tool_by_hash``, mirroring ``FastMCP.call_tool``. Returns ``None`` for
     unknown names so the framework reports them itself.
     """
