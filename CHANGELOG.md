@@ -7,6 +7,21 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ## Unreleased
 
+### Added
+
+- **Several Google accounts, each with a label.** `connect_google_workspace`
+  takes `account`, a label such as `Personal` or `Work`; a new label connects
+  another account. With two or more connected, every tool that works on Google
+  data takes `account` (a label or address). Reads without it use the default
+  account and say so; calls that change something fail with `account_required`
+  before anything runs. Confirmations show the account and are bound to it, and
+  the dashboard stays on the account it was opened with.
+- **`update_google_account`** labels a connected account or makes it the default.
+- `get_google_connection_status` returns `accounts`.
+
+With one account nothing changes: no label is needed, no schema shows
+`account`, and the stored sign-in stays where it is.
+
 ## 2.3.0 — 2026-12-21
 
 A minor release: the server asks fewer questions by default, a local install

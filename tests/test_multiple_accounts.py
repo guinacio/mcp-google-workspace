@@ -11,6 +11,7 @@ from typing import Any
 import anyio
 from cryptography.fernet import Fernet
 from fastmcp import Client
+from fastmcp_tasks import call_tool_task
 import pytest
 
 from contracts.confirmation_sites import GoogleRecorder
@@ -20,6 +21,7 @@ from mcp_google_workspace.auth.identity import Principal, current_principal
 from mcp_google_workspace.common.account_routing import changes_account, takes_account
 from mcp_google_workspace.common.consent import CONSENT_TABLE
 from mcp_google_workspace.common.errors import RecoverableToolError
+from mcp_google_workspace.gmail import gmail_mcp
 from mcp_google_workspace.server import workspace_mcp
 
 CALLER = Principal(issuer="local", subject="local-user")
@@ -349,6 +351,50 @@ def test_reconnect_advice_names_the_account(two: Browser, monkeypatch: pytest.Mo
     monkeypatch.setattr(google_auth, "_build_service_now", expired)
     error = json.dumps(_error(_call("gmail_list_labels", {"account": "Work"})))
     assert '"tool": "connect_google_workspace"' in error and '"account": "Work"' in error
+
+
+def test_a_tool_run_without_middleware_still_follows_the_account(two: Browser, used: list[Any]) -> None:
+    """Background task workers call the tool function directly."""
+
+    async def run(**arguments: Any) -> Any:
+        tool = await gmail_mcp.get_tool("send_email")
+        assert tool is not None
+        return await tool.fn(**arguments)  # type: ignore[attr-defined]
+
+    refused = anyio.run(lambda: run(**SEND))
+    assert refused.is_error and used == []
+    anyio.run(lambda: run(**SEND, account=WORK))
+    assert {label for label, _ in used} == {"Work"}
+
+
+def test_a_background_task_runs_on_the_account_it_was_submitted_for(two: Browser, used: list[Any]) -> None:
+    async def run() -> Any:
+        async with Client(workspace_mcp) as session:
+            task = await call_tool_task(session, "drive_upload_file", {"name": "note.txt", "account": "Work"})
+            return await task.result()
+
+    anyio.run(run)
+    assert ("Work", "files.create") in used
+    assert {label for label, _ in used} == {"Work"}
+
+
+def test_remote_grants_are_checked_per_account(
+    two: Browser, used: list[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = google_auth.get_token_store()
+    work = replace(CALLER, account=load_accounts(CALLER).resolve("Work").id)
+    store.save_credentials_json(CALLER, _grant(ME, ["gmail"]))
+    store.save_credentials_json(work, _grant(WORK, ["drive"]))
+    monkeypatch.setattr("mcp_google_workspace.common.production.get_access_token", lambda: object())
+
+    published = _tools()
+    # Listed when any account can use it, callable only on one that can.
+    assert "gmail_list_labels" in published and "drive_list_files" in published
+    assert "calendar_read_events" not in published and "sheets_get_spreadsheet" not in published
+    refused = json.dumps(_error(_call("gmail_list_labels", {"account": "Work"})))
+    assert "missing_capability" in refused and '"account": "Work"' in refused
+    assert used == []
+    assert not _call("gmail_list_labels", {"account": "Personal"}).is_error
 
 
 def test_routing_covers_every_google_tool() -> None:
