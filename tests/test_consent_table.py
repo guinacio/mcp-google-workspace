@@ -397,7 +397,7 @@ def test_the_call_tool_search_proxy_is_gated_like_a_direct_call(
 
     previous = {name: os.environ.get(name) for name in _TRACKED}
     try:
-        server = _compose({"MCP_TOOL_SEARCH": "on"})
+        server = _compose({"MCP_TOOL_SEARCH": "on", "MCP_CONSENT": "required"})
         configure_tool_search(server)
         args = {"name": "gmail_send_email", "arguments": {"to": ["a@example.com"], "subject": "s"}}
         assert _refused(_call(server, "call_tool", args))
@@ -581,10 +581,11 @@ def test_gmail_dry_run_description_says_nothing_is_asked_and_what_consent_requir
 # ---------------------------------------------------------------------------
 
 
-def test_consent_mode_defaults_to_required_and_rejects_unknown_values() -> None:
-    assert consent_mode({}) == "required"
+def test_consent_mode_defaults_to_essential_and_rejects_unknown_values() -> None:
+    assert consent_mode({}) == "essential"
+    assert consent_mode({"MCP_CONSENT": "required"}) == "required"
     assert consent_mode({"MCP_CONSENT": " Preview_Only "}) == "preview_only"
-    with pytest.raises(ValueError, match="MCP_CONSENT must be one of required, preview_only, off"):
+    with pytest.raises(ValueError, match="MCP_CONSENT must be one of essential, required, preview_only, off"):
         consent_mode({"MCP_CONSENT": "never"})
 
 

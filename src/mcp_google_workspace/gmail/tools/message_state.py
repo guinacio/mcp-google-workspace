@@ -86,7 +86,7 @@ def register(server: FastMCP) -> None:
         dry_run: Annotated[bool, _DRY_RUN] = False,
         ctx: Context | None = None,
     ) -> dict[str, Any]:
-        """Change the state of Gmail messages or of one whole conversation: add or remove labels by name or ID, mark read or unread, archive or move back to the inbox, report spam or not spam, or restore from Trash, in one call. Use gmail_delete to move mail to Trash or delete it, and gmail_manage_labels to create or rename labels. Returns status 'ok', the label IDs added and removed, untrashed, processed and messages (id, thread_id, label_ids) when Gmail reports them (one message or a thread). Changing 10 or more message_ids asks the user to confirm first."""
+        """Change the state of Gmail messages or of one whole conversation: add or remove labels by name or ID, mark read or unread, archive or move back to the inbox, report spam or not spam, or restore from Trash, in one call. Use gmail_delete to move mail to Trash or delete it, and gmail_manage_labels to create or rename labels. Returns status 'ok', the label IDs added and removed, untrashed, processed and messages (id, thread_id, label_ids) when Gmail reports them (one message or a thread)."""
         if dry_run:
             raise RuntimeError("dry_run is answered by the consent gate before the tool body runs.")
         ids, thread = _target(message_ids, thread_id)
@@ -194,7 +194,7 @@ def register(server: FastMCP) -> None:
         dry_run: Annotated[bool, _DRY_RUN] = False,
         ctx: Context | None = None,
     ) -> dict[str, Any]:
-        """Delete Gmail messages or one whole conversation: move them to Trash (default) or, with mode 'permanent', delete them for good. Prefer Trash, which gmail_modify_messages with untrash=true can undo; to only hide mail from the inbox, archive it with gmail_modify_messages instead. Returns status 'ok', mode, message_ids or thread_id and processed, or status 'cancelled' if the user declines. Permanent deletion, and trashing 10 or more messages, asks the user to confirm first; permanent deletion cannot be undone. Trashing several messages goes one by one, so a failure part-way leaves the earlier ones in Trash."""
+        """Delete Gmail messages or one whole conversation: move them to Trash (default) or, with mode 'permanent', delete them for good. Prefer Trash, which gmail_modify_messages with untrash=true can undo; to only hide mail from the inbox, archive it with gmail_modify_messages instead. Returns status 'ok', mode, message_ids or thread_id and processed, or status 'cancelled' if the user declines. Permanent deletion asks the user to confirm first and cannot be undone. Trashing several messages goes one by one, so a failure part-way leaves the earlier ones in Trash."""
         if dry_run:
             raise RuntimeError("dry_run is answered by the consent gate before the tool body runs.")
         ids, thread = _target(message_ids, thread_id)

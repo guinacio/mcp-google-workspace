@@ -522,7 +522,6 @@ def register_tools(server: FastMCP) -> None:
 
         Permission names come from keep_share_note results. Returns status 'ok' and
         removed_permissions, the names that were removed. The owner's permission cannot be removed.
-        The user is asked to confirm first, and the call returns status 'cancelled' if declined.
         """
         service = keep_service()
         note_name = normalize_note_name(request.note_name)

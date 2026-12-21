@@ -48,18 +48,12 @@ The MCPB manifest exposes these settings through the host UI and passes them int
 - `enable_keep` -> `ENABLE_KEEP`
 - `enable_meet` -> `ENABLE_MEET`
 - `gemini_api_key` -> `GEMINI_API_KEY`
-- `gemini_image_generate_model` -> `GEMINI_IMAGE_GENERATE_MODEL`
-- `gemini_image_edit_model` -> `GEMINI_IMAGE_EDIT_MODEL`
-- `gemini_video_understanding_model` -> `GEMINI_VIDEO_UNDERSTANDING_MODEL`
-- `gemini_audio_understanding_model` -> `GEMINI_AUDIO_UNDERSTANDING_MODEL`
-- `gemini_reasoning_model` -> `GEMINI_REASONING_MODEL`
 - `gemini_output_dir` -> `GEMINI_OUTPUT_DIR`
-- `gemini_timeout_seconds` -> `GEMINI_TIMEOUT_SECONDS`
-- `http_timeout_seconds` -> `MCP_GOOGLE_HTTP_TIMEOUT_SECONDS`
-- `http_retries` -> `MCP_GOOGLE_HTTP_RETRIES`
-- `log_level` -> `MCP_GOOGLE_LOG_LEVEL`
-- `oauth_port` -> `MCP_GOOGLE_OAUTH_PORT`
-- `oauth_open_browser` -> `MCP_GOOGLE_OAUTH_OPEN_BROWSER`
+- `tool_tier` -> `MCP_TOOL_TIER`
+- `consent` -> `MCP_CONSENT`
+
+Every setting is optional. Timeouts, retries, model IDs, the log level and the OAuth port are not in
+the host UI; they keep their defaults and can still be set as environment variables outside the bundle.
 
 The manifest also sets fixed host compatibility values:
 
