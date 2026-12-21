@@ -272,7 +272,8 @@ def test_modern_flow_alternates_replicas_without_affinity(fleet: Fleet) -> None:
     served.append(index)
     # FastMCP's RequestStateSecurity binds the sealed state to the principal,
     # so the wire boundary refuses it before the tool runs.
-    assert foreign.status_code == 400
+    assert foreign.status_code == 200  # a JSON-RPC error, not a malformed envelope
+    assert "result" not in foreign.json()
     assert foreign.json()["error"]["code"] == -32602
     assert foreign.json()["error"]["data"] == {"reason": "invalid_request_state"}
     assert fleet.google_calls == []
