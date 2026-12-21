@@ -116,7 +116,7 @@ def google_calls(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         google_auth, "_build_service_now", lambda *_args, **_kwargs: GoogleRecorder(calls)
     )
 
-    def disconnect() -> dict[str, Any]:
+    def disconnect(account: str | None = None) -> dict[str, Any]:
         # Revocation and credential deletion are not Google API client calls.
         calls.append("oauth.credentials.delete")
         return {"status": "disconnected", "grant_revoked": True, "revocation_error": None}

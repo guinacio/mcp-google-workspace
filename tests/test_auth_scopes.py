@@ -46,7 +46,7 @@ def test_delete_cached_token_removes_only_the_authenticated_users_token(monkeypa
     store = google_auth.get_token_store()
     store.save_credentials_json(primary, '{"token":"primary"}')
     store.save_credentials_json(other, '{"token":"other"}')
-    monkeypatch.setattr(google_auth, "current_principal", lambda: primary)
+    monkeypatch.setattr(google_auth, "google_principal", lambda: primary)
 
     assert google_auth.delete_cached_token() is True
     assert store.load_credentials_json(primary) is None

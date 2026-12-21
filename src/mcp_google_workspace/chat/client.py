@@ -11,7 +11,7 @@ from typing import Any
 from googleapiclient.errors import HttpError
 
 from ..auth import build_chat_service, build_gmail_service, build_people_service
-from ..auth.identity import current_principal
+from ..auth.accounts import google_principal
 from ..common.async_ops import execute_google_request
 
 LOGGER = logging.getLogger(__name__)
@@ -50,7 +50,7 @@ def normalize_user_name(user_name: str) -> str:
 
 
 def _get_cached_user(user_name: str) -> dict[str, Any] | None:
-    cache_key = (current_principal().storage_key, user_name)
+    cache_key = (google_principal().storage_key, user_name)
     with _USER_CACHE_LOCK:
         entry = _USER_CACHE.get(cache_key)
         if entry is None:
@@ -63,7 +63,7 @@ def _get_cached_user(user_name: str) -> dict[str, Any] | None:
 
 
 def _set_cached_user(user_name: str, data: dict[str, Any]) -> None:
-    cache_key = (current_principal().storage_key, user_name)
+    cache_key = (google_principal().storage_key, user_name)
     with _USER_CACHE_LOCK:
         _USER_CACHE[cache_key] = (time.monotonic(), data)
 
@@ -90,7 +90,7 @@ async def _get_self_email() -> str | None:
 
     Cached for the lifetime of the process.
     """
-    principal_key = current_principal().storage_key
+    principal_key = google_principal().storage_key
     with _SELF_EMAIL_LOCK:
         if cached := _SELF_EMAIL.get(principal_key):
             return cached
@@ -118,7 +118,7 @@ async def _resolve_self_user_name(space_name: str) -> str | None:
     ``member.name`` is the *exact* Chat-internal ``users/{id}``
     that appears in membership lists.  Cached for the process lifetime.
     """
-    principal_key = current_principal().storage_key
+    principal_key = google_principal().storage_key
     with _SELF_USER_NAME_LOCK:
         if cached := _SELF_USER_NAME.get(principal_key):
             return cached
