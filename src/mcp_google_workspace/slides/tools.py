@@ -209,7 +209,7 @@ def register_tools(server: FastMCP) -> None:
         except HttpError as exc:
             raise provider_tool_error(exc, presentation_id=presentation_id, page_object_id=page_object_id) from exc
 
-    @server.tool(name="batch_update_presentation", task=True)
+    @server.tool(name="batch_update_presentation")
     async def batch_update_presentation(
         presentation_id: str,
         requests: Annotated[

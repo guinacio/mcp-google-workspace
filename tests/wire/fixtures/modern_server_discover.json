@@ -9,6 +9,7 @@
       "tools"
     ],
     "extensions_keys": [
+      "io.modelcontextprotocol/skills",
       "io.modelcontextprotocol/tasks",
       "io.modelcontextprotocol/ui"
     ],

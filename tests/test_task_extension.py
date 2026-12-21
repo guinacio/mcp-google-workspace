@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib
 import os
 from collections.abc import Iterator
+from datetime import timedelta
 from typing import Any
 
 import anyio
@@ -25,18 +26,9 @@ from mcp_google_workspace.common.task_backend import (
     server_tasks_extension,
 )
 
-_DEFAULT_TASK_TOOLS = {
-    "drive_download_file",
-    "drive_upload_file",
-    "gmail_download_attachment",
-}
-# The raw batchUpdate tools are published from the extended tool tier up.
-_EXTENDED_TASK_TOOLS = {
-    "docs_batch_update_document",
-    "forms_batch_update_form",
-    "sheets_batch_update_spreadsheet",
-    "slides_batch_update_presentation",
-}
+# Only slow work is a task: a client with the extension polls for every call of
+# a task tool, so a one-second edit published as one would take several.
+_DEFAULT_TASK_TOOLS = {"drive_download_file", "drive_upload_file"}
 _GEMINI_TASK_TOOLS = {
     "gemini_analyze_audio",
     "gemini_describe_video",
@@ -112,6 +104,12 @@ def test_stdio_bundle_never_joins_a_shared_queue_implicitly(backend_env) -> None
     assert resolve_task_backend_config().url == "memory://"
 
 
+def test_finished_results_are_kept_for_an_hour_unless_configured(backend_env) -> None:
+    assert build_tasks_extension().docket_settings.execution_ttl == timedelta(hours=1)
+    backend_env.setenv("FASTMCP_DOCKET_EXECUTION_TTL", "PT2H")
+    assert build_tasks_extension().docket_settings.execution_ttl == timedelta(hours=2)
+
+
 def test_install_is_idempotent_per_server(backend_env) -> None:
     server = FastMCP("idempotent-install")
     first = install_tasks_extension(server)
@@ -123,7 +121,7 @@ def test_install_is_idempotent_per_server(backend_env) -> None:
 def test_root_composition_registers_exactly_one_tasks_extension() -> None:
     extension = server_tasks_extension(server_module.workspace_mcp)
     assert isinstance(extension, TasksExtension)
-    assert list(registered_extensions(server_module.workspace_mcp)) == [TASKS_EXTENSION_ID]
+    assert list(registered_extensions(server_module.workspace_mcp)).count(TASKS_EXTENSION_ID) == 1
 
 
 def _reload(env: dict[str, str]) -> FastMCP:
@@ -174,7 +172,7 @@ async def _task_capable_tools(server: FastMCP) -> tuple[set[str], set[str], dict
     ("env", "expected"),
     [
         ({}, _DEFAULT_TASK_TOOLS),
-        ({"MCP_TOOL_TIER": "extended"}, _DEFAULT_TASK_TOOLS | _EXTENDED_TASK_TOOLS),
+        ({"MCP_TOOL_TIER": "extended"}, _DEFAULT_TASK_TOOLS),
         ({"ENABLE_GEMINI": "true", "GEMINI_API_KEY": "test-key"}, _DEFAULT_TASK_TOOLS | _GEMINI_TASK_TOOLS),
     ],
     ids=["default", "extended", "gemini"],
@@ -190,28 +188,25 @@ def test_root_negotiates_task_capable_tools(
     assert TASKS_EXTENSION_ID in extensions
 
 
-class _SheetsRecorder:
+class _DriveRecorder:
     def __init__(self, calls: list[str], path: tuple[str, ...] = ()) -> None:
         self._calls = calls
         self._path = path
 
-    def __getattr__(self, name: str) -> "_SheetsRecorder":
+    def __getattr__(self, name: str) -> "_DriveRecorder":
         if name.startswith("__"):
             raise AttributeError(name)
-        return _SheetsRecorder(self._calls, (*self._path, name))
+        return _DriveRecorder(self._calls, (*self._path, name))
 
-    def __call__(self, *_args: Any, **_kwargs: Any) -> "_SheetsRecorder":
+    def __call__(self, *_args: Any, **_kwargs: Any) -> "_DriveRecorder":
         return self
 
     def execute(self, *_args: Any, **_kwargs: Any) -> dict[str, Any]:
         self._calls.append(".".join(self._path))
-        return {"spreadsheetId": "s1", "replies": [{}]}
+        return {"id": "f1", "name": "Plan"}
 
 
-_SHEETS_ARGS = {
-    "spreadsheet_id": "s1",
-    "requests": [{"addSheet": {"properties": {"title": "New tab"}}}],
-}
+_UPLOAD_ARGS = {"name": "Plan", "mime_type": "application/vnd.google-apps.document"}
 
 
 def test_task_tool_runs_as_background_task_on_the_root_queue(
@@ -219,20 +214,20 @@ def test_task_tool_runs_as_background_task_on_the_root_queue(
 ) -> None:
     calls: list[str] = []
     monkeypatch.setattr(
-        google_auth, "_build_service_now", lambda *_a, **_k: _SheetsRecorder(calls)
+        google_auth, "_build_service_now", lambda *_a, **_k: _DriveRecorder(calls)
     )
     server = _reload({"MCP_TOOL_TIER": "extended"})
 
     async def scenario() -> tuple[str, Any]:
         async with Client(server) as client:
-            task = await call_tool_task(client, "sheets_batch_update_spreadsheet", _SHEETS_ARGS)
+            task = await call_tool_task(client, "drive_upload_file", _UPLOAD_ARGS)
             result = await task.result()
         return task.task_id, result
 
     task_id, result = anyio.run(scenario)
     assert task_id
     assert result.is_error is False
-    assert calls == ["spreadsheets.batchUpdate"]
+    assert calls == ["files.create"]
 
 
 def test_search_discovered_task_tool_runs_through_the_call_proxy(
@@ -240,7 +235,7 @@ def test_search_discovered_task_tool_runs_through_the_call_proxy(
 ) -> None:
     calls: list[str] = []
     monkeypatch.setattr(
-        google_auth, "_build_service_now", lambda *_a, **_k: _SheetsRecorder(calls)
+        google_auth, "_build_service_now", lambda *_a, **_k: _DriveRecorder(calls)
     )
     server = _reload({"MCP_TOOL_SEARCH": "on", "MCP_TOOL_TIER": "extended"})
     tool_discovery._CONFIGURED_SERVERS.clear()
@@ -250,19 +245,19 @@ def test_search_discovered_task_tool_runs_through_the_call_proxy(
         async with Client(server) as client:
             visible = {tool.name for tool in await client.list_tools()}
             matches = await client.call_tool(
-                "search_tools", {"query": "sheets batch update spreadsheet"}
+                "search_tools", {"query": "upload a file to Drive"}
             )
             # FastMCP 4.0.10 runs a task tool invoked by another tool (the
             # search proxy) in the foreground, returning the result inline.
             called = await client.call_tool(
                 "call_tool",
-                {"name": "sheets_batch_update_spreadsheet", "arguments": _SHEETS_ARGS},
+                {"name": "drive_upload_file", "arguments": _UPLOAD_ARGS},
             )
         return visible, matches.content[0].text, called
 
     visible, matches_text, called = anyio.run(scenario)
-    assert "sheets_batch_update_spreadsheet" not in visible
+    assert "drive_upload_file" not in visible
     assert {"search_tools", "call_tool"} <= visible
-    assert "sheets_batch_update_spreadsheet" in matches_text
+    assert "drive_upload_file" in matches_text
     assert called.is_error is False
-    assert calls == ["spreadsheets.batchUpdate"]
+    assert calls == ["files.create"]

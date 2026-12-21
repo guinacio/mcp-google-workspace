@@ -289,7 +289,7 @@ def register_tools(server: FastMCP) -> None:
         except HttpError as exc:
             raise provider_tool_error(exc, spreadsheet_id=spreadsheet_id, range_a1=range_a1) from exc
 
-    @server.tool(name="batch_update_spreadsheet", task=True)
+    @server.tool(name="batch_update_spreadsheet")
     async def batch_update_spreadsheet(
         spreadsheet_id: str,
         requests: Annotated[

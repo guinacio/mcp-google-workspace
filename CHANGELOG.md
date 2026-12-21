@@ -9,6 +9,17 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ### Changed
 
+- **Only slow tools run as background tasks.** With a client that supports the
+  Tasks extension, `docs_batch_update_document`, `sheets_batch_update_spreadsheet`,
+  `slides_batch_update_presentation`, `forms_batch_update_form` and
+  `gmail_download_attachment` became tasks the client had to poll for, at least
+  5 seconds apart, although they usually finish in about one. They now answer
+  directly, and a confirmation they need is asked in the call itself. Drive
+  uploads and downloads and the Gemini tools stay tasks; clients are told to
+  check Drive transfers every 2 seconds. Calls without the extension are
+  unchanged.
+- **Finished task results are kept for 1 hour** (was 15 minutes), unless
+  `FASTMCP_DOCKET_EXECUTION_TTL` is set.
 - **Fewer questions by default.** `MCP_CONSENT` has a new default, `essential`:
   the server asks before a call emails calendar guests, posts to Chat, opens
   access, or destroys something for good. It no longer asks before mail is sent
@@ -48,6 +59,11 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ### Added
 
+- **Skills served over MCP.** Five Agent Skills (`workspace-setup`, `email`,
+  `scheduling`, `drive-files`, `edit-documents`) are published through the
+  Skills extension (`io.modelcontextprotocol/skills`, SEP-2640) and as
+  `skill://` resources. They cover the order of calls, the choice between tools
+  and Google's request formats; no tool depends on them.
 - **A default home for local installs.** Local stdio reads the OAuth client from
   `.mcp-google-workspace` in the home folder and keeps encrypted sign-ins there
   when `MCP_CREDENTIALS_DIR` and `MCP_USER_TOKEN_DIR` are not set. Google's
