@@ -834,7 +834,7 @@ CONSENT_TABLE: Final[dict[str, ToolPolicy]] = {
         dry_run_fields=_message_counts,
     ),
     "gmail_delete_draft": _always_ask(
-        "delete_draft", _static("Permanently delete Gmail draft {draft_id}? It does not go to Trash."), idempotent=True, essential=_never
+        "delete_draft", _static("Permanently delete Gmail draft {draft_id}? It does not go to Trash."), idempotent=True
     ),
     "gmail_download_attachment": _write(),
     "gmail_get_mail_digest": READ,

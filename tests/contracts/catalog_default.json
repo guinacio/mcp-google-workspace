@@ -4679,7 +4679,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Permanently delete one Gmail draft; it does not go to Trash. To change a draft instead use gmail_save_draft with its draft_id. Returns status 'ok' with the draft_id. Cannot be undone.",
+      "description": "Permanently delete one Gmail draft after asking the user to confirm; it does not go to Trash. To change a draft instead use gmail_save_draft with its draft_id. Returns status 'ok' with the draft_id, or status 'cancelled' if the user declines. Cannot be undone.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
