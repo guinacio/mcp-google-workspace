@@ -425,10 +425,11 @@ def test_mrtr_confirmation_asked_on_one_replica_answered_on_the_other(fleet: Fle
 # ---------------------------------------------------------------------------
 
 
-def _submit_task(fleet: Fleet, subject: str, spreadsheet_id: str, *, path: str = "/gw/mcp") -> Call:
+def _submit_task(fleet: Fleet, subject: str, name: str, *, path: str = "/gw/mcp") -> Call:
+    """Create an empty Drive file called *name*: one non-repeatable call, as a task."""
     call = fleet.tool(
-        subject, "sheets_batch_update_spreadsheet",
-        {"spreadsheet_id": spreadsheet_id, "requests": [{"addSheet": {"properties": {"title": "fleet"}}}]},
+        subject, "drive_upload_file",
+        {"name": name, "mime_type": "application/vnd.google-apps.document"},
         capabilities=TASKS_EXTENSION, path=path,
     )
     assert call.result["resultType"] == "task", call.result
@@ -452,15 +453,15 @@ def _wait_task(fleet: Fleet, subject: str, task_id: str, *, timeout: float = 60.
 
 
 def test_task_submitted_on_one_replica_runs_on_the_worker_and_is_polled_on_the_other(fleet: Fleet) -> None:
-    sheet = unique("fleet-task")
-    submitted = _submit_task(fleet, "dave", sheet)
+    name = unique("fleet-task")
+    submitted = _submit_task(fleet, "dave", name)
     polls: list[Call] = []
     done = _wait_task(fleet, "dave", submitted.result["taskId"], polls=polls)
     assert done["status"] == "completed"
-    assert done["result"]["structuredContent"]["spreadsheet_id"] == sheet
+    assert done["result"]["structuredContent"]["file"]["name"] == name
     assert polls[0].replica != submitted.replica
     assert_alternates([submitted, *polls])
-    executions = fleet.calls_matching(sheet)
+    executions = fleet.calls_matching(name)
     assert [call["host"] for call in executions] == ["worker"]
     # The finished task reads the same on both replicas.
     for service in REPLICAS:
@@ -469,10 +470,10 @@ def test_task_submitted_on_one_replica_runs_on_the_worker_and_is_polled_on_the_o
 
 
 def test_task_cancellation_and_foreign_task_handles(fleet: Fleet) -> None:
-    sheet = unique("fleet-cancel") + "-fleet-slow-30"
-    submitted = _submit_task(fleet, "dave", sheet)
+    name = unique("fleet-cancel") + "-fleet-slow-30"
+    submitted = _submit_task(fleet, "dave", name)
     task_id = submitted.result["taskId"]
-    poll(lambda: fleet.calls_matching(sheet, "start"), timeout=30, what="worker picked up the task")
+    poll(lambda: fleet.calls_matching(name, "start"), timeout=30, what="worker picked up the task")
 
     for method in ("tasks/get", "tasks/cancel"):
         foreign = fleet.post(method, {"taskId": task_id}, subject="bob", capabilities=TASKS_EXTENSION)
@@ -659,8 +660,8 @@ def _assert_flow_survived(fleet: Fleet, flow: dict[str, Any], *, revision: int) 
 def test_restart_of_a_replica_and_the_worker_mid_flow(fleet: Fleet, durable_flow: dict[str, Any]) -> None:
     # A task queued while no worker runs (replicas are submit-only).
     fleet.docker("stop", "--time", "45", fleet.container("worker"))
-    queued_sheet = unique("fleet-queued")
-    queued = _submit_task(fleet, "erin", queued_sheet)
+    queued_name = unique("fleet-queued")
+    queued = _submit_task(fleet, "erin", queued_name)
     assert _task_get(fleet, "erin", queued.result["taskId"]).result["status"] == "working"
 
     fleet.docker("restart", "--time", "45", fleet.container("replica-1"))
@@ -670,7 +671,7 @@ def test_restart_of_a_replica_and_the_worker_mid_flow(fleet: Fleet, durable_flow
 
     done = _wait_task(fleet, "erin", queued.result["taskId"], timeout=90)
     assert done["status"] == "completed"
-    assert [call["host"] for call in fleet.calls_matching(queued_sheet)] == ["worker"]
+    assert [call["host"] for call in fleet.calls_matching(queued_name)] == ["worker"]
     _assert_flow_survived(fleet, durable_flow, revision=2)
 
     # The confirmation asked before the restart is answered afterwards, on
@@ -684,25 +685,25 @@ def test_restart_of_a_replica_and_the_worker_mid_flow(fleet: Fleet, durable_flow
     # A task running on the worker when it receives SIGTERM finishes, once,
     # and the worker stops promptly (regression: it used to ignore SIGTERM as
     # PID 1 and be SIGKILLed after the grace period, mid-task).
-    running_sheet = unique("fleet-running") + "-fleet-slow-6"
-    running = _submit_task(fleet, "erin", running_sheet)
-    poll(lambda: fleet.calls_matching(running_sheet, "start"), timeout=30, what="worker started the task")
+    running_name = unique("fleet-running") + "-fleet-slow-6"
+    running = _submit_task(fleet, "erin", running_name)
+    poll(lambda: fleet.calls_matching(running_name, "start"), timeout=30, what="worker started the task")
     started = time.monotonic()
     fleet.docker("restart", "--time", "45", fleet.container("worker"))
     assert time.monotonic() - started < 30, "the worker did not stop gracefully on SIGTERM"
     fleet.wait_healthy("worker")
     finished = _wait_task(fleet, "erin", running.result["taskId"], timeout=60)
     assert finished["status"] == "completed"
-    assert len(fleet.calls_matching(running_sheet, "start")) == 1
+    assert len(fleet.calls_matching(running_name, "start")) == 1
 
 
 def test_a_task_whose_worker_is_killed_mid_call_is_not_executed_again(fleet: Fleet) -> None:
     # Regression (W7a): Docket redelivers a task whose worker died (after
     # FASTMCP_DOCKET_REDELIVERY_TIMEOUT, 20 s here) and the body used to run
-    # again, repeating a non-idempotent batchUpdate.
-    sheet = unique("fleet-killed") + "-fleet-slow-6"
-    submitted = _submit_task(fleet, "erin", sheet)
-    poll(lambda: fleet.calls_matching(sheet, "start"), timeout=30, what="worker started the task")
+    # again, repeating a non-idempotent Google call.
+    name = unique("fleet-killed") + "-fleet-slow-6"
+    submitted = _submit_task(fleet, "erin", name)
+    poll(lambda: fleet.calls_matching(name, "start"), timeout=30, what="worker started the task")
     fleet.docker("kill", "--signal", "SIGKILL", fleet.container("worker"))
     fleet.docker("start", fleet.container("worker"))
     fleet.wait_healthy("worker")
@@ -711,7 +712,7 @@ def test_a_task_whose_worker_is_killed_mid_call_is_not_executed_again(fleet: Fle
     assert result.get("isError") is True, final
     assert result["structuredContent"]["code"] == "outcome_unknown"
     assert result["structuredContent"]["required_action"]["action"] == "verify_before_retry"
-    assert len(fleet.calls_matching(sheet, "start")) == 1
+    assert len(fleet.calls_matching(name, "start")) == 1
 
 
 def test_redis_restart_with_aof_keeps_state_uploads_operations_and_queue(
@@ -724,10 +725,10 @@ def test_redis_restart_with_aof_keeps_state_uploads_operations_and_queue(
     fleet.wait_healthy("worker")
     # The first calls after the restart must succeed: every client reconnects.
     _assert_flow_survived(fleet, durable_flow, revision=2)
-    sheet = unique("fleet-after-redis")
-    submitted = _submit_task(fleet, "erin", sheet)
+    name = unique("fleet-after-redis")
+    submitted = _submit_task(fleet, "erin", name)
     assert _wait_task(fleet, "erin", submitted.result["taskId"], timeout=90)["status"] == "completed"
-    assert [call["host"] for call in fleet.calls_matching(sheet)] == ["worker"]
+    assert [call["host"] for call in fleet.calls_matching(name)] == ["worker"]
 
 
 def test_sigterm_drains_a_replica_while_the_proxy_routes_around_it(fleet: Fleet) -> None:
