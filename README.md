@@ -136,7 +136,7 @@ A client that supports elicitation shows the question with a preview of exactly 
 
 | Variable | Default | Effect |
 | --- | --- | --- |
-| `MCP_CONSENT` | `essential` | `essential`: ask as above. `required`: also ask before every mail send and about recoverable changes (10 or more items in one call, deleting a draft, task or event, removing access, guest lists; the default before this setting). `preview_only`: never elicit; every consequential call goes through prepare/commit. `off`: run consequential calls without asking (for unattended deployments; logged as a warning at startup). |
+| `MCP_CONSENT` | `essential` | `essential`: ask as above. `required`: also ask before every mail send and about recoverable changes (10 or more items in one call, deleting a task or event, removing access, guest lists; the default before this setting). `preview_only`: never elicit; every consequential call goes through prepare/commit. `off`: run consequential calls without asking (for unattended deployments; logged as a warning at startup). |
 | `MCP_EMAIL_PREPARE_RECIPIENTS` | `10` | Recipient count from which a send preview flags a large send. It does not decide whether a send asks; `MCP_CONSENT` does. |
 
 Classification is per call; the table is in `src/mcp_google_workspace/common/consent.py` and the model in [docs/CONSENT.md](docs/CONSENT.md).
