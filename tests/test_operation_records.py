@@ -76,6 +76,9 @@ if str(ROOT / "tests") not in sys.path:
 
 from contracts.confirmation_sites import CANNED_RESPONSES, OPTIONAL_FLAGS, answer  # noqa: E402
 
+# These tests exercise the consent machinery on every row of the table.
+pytestmark = pytest.mark.usefixtures("ask_about_everything")
+
 
 # ---------------------------------------------------------------------------
 # Fixtures: stores on both backends, a programmable Google, the composition

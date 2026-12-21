@@ -256,6 +256,9 @@ export function sanitizeEmailHtml(htmlBody: string): DocumentFragment {
     WHOLE_DOCUMENT: false,
     RETURN_DOM_FRAGMENT: true,
   });
+  if (fragment === null) {
+    return emptyBody(); // DOMPurify could not parse the input
+  }
   applyDashboardPolicy(fragment);
   const hasContent = Array.from(fragment.childNodes).some(
     (node) => node.nodeType !== Node.TEXT_NODE || (node.textContent || "").trim() !== ""

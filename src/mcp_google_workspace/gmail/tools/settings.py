@@ -32,7 +32,7 @@ def register(server: FastMCP) -> None:
         ] = None,
         ctx: Context | None = None,
     ) -> dict[str, Any]:
-        """List, look up, register or remove the addresses this Gmail account may forward mail to, with their verification status. Actual forwarding is set up with a gmail_manage_filters filter whose forward address is 'accepted'; create and delete work only for service accounts with domain-wide delegation, so an ordinary user sign-in gets a permission error. Returns action with forwarding_addresses and count (list), or forwarding_address; each has forwarding_email and verification_status ('accepted' or 'pending'); create and delete return status 'ok', or 'cancelled' if the user declines. Creating and deleting ask the user to confirm first; creating may email the address a verification link."""
+        """List, look up, register or remove the addresses this Gmail account may forward mail to, with their verification status. Actual forwarding is set up with a gmail_manage_filters filter whose forward address is 'accepted'; create and delete work only for service accounts with domain-wide delegation, so an ordinary user sign-in gets a permission error. Returns action with forwarding_addresses and count (list), or forwarding_address; each has forwarding_email and verification_status ('accepted' or 'pending'); create and delete return status 'ok', or 'cancelled' if the user declines. Creating asks the user to confirm first and may email the address a verification link."""
         if action == "list":
             LOGGER.debug("Listing Gmail forwarding addresses.")
             result = await execute_google_request(

@@ -230,8 +230,9 @@ def explicit_confirm(tool: str, arguments: dict[str, Any]) -> bool:
 EXPLICIT_CONFIRM_SITES = {"gmail_send_email", "gmail_reply", "gmail_send_draft"}
 
 OPTIONAL_FLAGS = ("ENABLE_APPS_DASHBOARD", "ENABLE_CHAT", "ENABLE_GEMINI", "ENABLE_KEEP", "ENABLE_MEET")
-#: Environment for a composition that serves every table tool.
-FULL_TABLE_ENV = {"ENABLE_CHAT": "true", "ENABLE_KEEP": "true", "ENABLE_MEET": "true", "MCP_TOOL_TIER": "extended"}
+#: Environment for a composition that serves every table tool and asks about every row.
+FULL_TABLE_ENV = {"ENABLE_CHAT": "true", "ENABLE_KEEP": "true", "ENABLE_MEET": "true", "MCP_TOOL_TIER": "extended",
+                  "MCP_CONSENT": "required"}
 
 
 def answer_field(result: mcp_types.InputRequiredResult) -> str:

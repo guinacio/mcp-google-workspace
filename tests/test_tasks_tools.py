@@ -34,6 +34,9 @@ from mcp_google_workspace.tasks.tools import (
 from mcp_google_workspace.tasks.presentation import task_envelope, tasks_digest, tasks_page
 from mcp_google_workspace.server import workspace_mcp
 
+# These tests exercise the consent machinery on every row of the table.
+pytestmark = pytest.mark.usefixtures("ask_about_everything")
+
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "google_payloads"
 TIMEZONE = "America/Sao_Paulo"
 NOW = datetime(2026, 11, 3, 15, 0, tzinfo=UTC)

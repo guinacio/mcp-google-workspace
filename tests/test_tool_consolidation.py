@@ -42,6 +42,9 @@ if str(ROOT / "tests") not in sys.path:
 
 from contracts.retired_tools import RETIRED_TOOLS  # noqa: E402
 
+# These tests exercise the consent machinery on every row of the table.
+pytestmark = pytest.mark.usefixtures("ask_about_everything")
+
 _TIER_ENV = ("MCP_TOOL_TIER", "ENABLE_APPS_DASHBOARD", "ENABLE_CHAT", "ENABLE_GEMINI", "ENABLE_KEEP", "ENABLE_MEET", "GEMINI_API_KEY")
 
 
