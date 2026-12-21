@@ -16,11 +16,29 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
   account and say so; calls that change something fail with `account_required`
   before anything runs. Confirmations show the account and are bound to it, and
   the dashboard stays on the account it was opened with.
+  With one account nothing changes: no label is needed, no schema shows
+  `account`, and the stored sign-in stays where it is.
 - **`update_google_account`** labels a connected account or makes it the default.
 - `get_google_connection_status` returns `accounts`.
+- **Skills served over MCP.** Five Agent Skills (`workspace-setup`, `email`,
+  `scheduling`, `drive-files`, `edit-documents`) are published through the
+  Skills extension (`io.modelcontextprotocol/skills`, SEP-2640) and as
+  `skill://` resources. They cover the order of calls, the choice between tools
+  and Google's request formats; no tool depends on them.
 
-With one account nothing changes: no label is needed, no schema shows
-`account`, and the stored sign-in stays where it is.
+### Changed
+
+- **Only slow tools run as background tasks.** With a client that supports the
+  Tasks extension, `docs_batch_update_document`, `sheets_batch_update_spreadsheet`,
+  `slides_batch_update_presentation`, `forms_batch_update_form` and
+  `gmail_download_attachment` became tasks the client had to poll for, at least
+  5 seconds apart, although they usually finish in about one. They now answer
+  directly, and a confirmation they need is asked in the call itself. Drive
+  uploads and downloads and the Gemini tools stay tasks; clients are told to
+  check Drive transfers every 2 seconds. Calls without the extension are
+  unchanged.
+- **Finished task results are kept for 1 hour** (was 15 minutes), unless
+  `FASTMCP_DOCKET_EXECUTION_TTL` is set.
 
 ## 2.3.0 — 2026-12-21
 

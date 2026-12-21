@@ -43,19 +43,29 @@ def _redis() -> Any:
         return _CLIENT
 
 
-def record(api: str, method: str, path: str, phase: str) -> None:
+def record(api: str, method: str, path: str, phase: str, name: str = "") -> None:
     entry = {
         "host": socket.gethostname(),
         "api": api,
         "method": method,
         "path": path,
+        "name": name,
         "phase": phase,
         "at": round(time.time(), 3),
     }
     _redis().rpush(CALLS_KEY, json.dumps(entry, separators=(",", ":")))
 
 
-def _answer(api: str, method: str, path: str) -> dict[str, Any]:
+def _created_name(api: str, method: str, path: str, body: Any) -> str:
+    """The name in a Drive ``files.create`` body; its URL identifies nothing."""
+    if api != "drive" or method != "POST" or not path.endswith("/files") or not body:
+        return ""
+    return str(json.loads(body).get("name") or "")
+
+
+def _answer(api: str, method: str, path: str, name: str) -> dict[str, Any]:
+    if name:
+        return {"id": f"id-{name}", "name": name}
     if api == "calendar" and path.endswith("/settings/timezone"):
         return {"kind": "calendar#setting", "id": "timezone", "value": "UTC"}
     if api == "calendar" and path.endswith("/events") and method == "GET":
@@ -101,7 +111,8 @@ class FakeGoogleHttp:
         if not host.endswith("googleapis.com"):
             return httplib2.Response({"status": "599"}), b'{"error":"fleet fake: unexpected host"}'
         text = f"{uri} {body.decode('utf-8', 'replace') if isinstance(body, bytes) else body or ''}"
-        record(self.api_name, method, path, "start")
+        name = _created_name(self.api_name, method, path, body)
+        record(self.api_name, method, path, "start", name)
         slow = _SLOW.search(text)
         if slow:
             time.sleep(min(int(slow.group(1)), 300))
@@ -110,8 +121,8 @@ class FakeGoogleHttp:
             status = int(failed.group(1))
             payload: dict[str, Any] = {"error": {"code": status, "message": "fleet fake failure", "status": "FAILED_PRECONDITION"}}
         else:
-            status, payload = 200, _answer(self.api_name, method, path)
-        record(self.api_name, method, path, "done")
+            status, payload = 200, _answer(self.api_name, method, path, name)
+        record(self.api_name, method, path, "done", name)
         response = httplib2.Response({"status": str(status), "content-type": "application/json; charset=UTF-8"})
         return response, json.dumps(payload).encode()
 
