@@ -47,6 +47,11 @@ Arguments that change what happens decide the class: `mode: permanent`,
 number of distinct message IDs, the kinds of raw batch requests. No argument
 can skip a question the active mode asks.
 
+With several Google accounts connected, a call that changes something must name
+its account before the gate is reached (`common/account_routing.py`); every
+preview then ends with the account, and the continuation or commit token is
+bound to it.
+
 ## The table
 
 Rows of `CONSENT_TABLE` that can be consequential; every other tool is `read`
