@@ -2,7 +2,7 @@
  * Server-issued dashboard view handles.
  *
  * The view never mints its own identity. The server returns a view descriptor
- * `{ handle, revision, expires_at, ttl_seconds }` in every dashboard tool result,
+ * `{ handle, revision, account?, expires_at, ttl_seconds }` in every dashboard tool result,
  * canonically under `_meta["mcp-google-workspace/view"]` and mirrored as
  * `structuredContent.view`. The view remembers it only in memory, sends the
  * handle with every dashboard callback, and sends the last seen revision as
@@ -19,6 +19,8 @@ export const VIEW_STATE_CONFLICT = "view_state_conflict";
 export interface ViewDescriptor {
   handle: string;
   revision?: number;
+  /** The Google account the view shows; present only when the user connected several. */
+  account?: string;
 }
 
 export function isViewHandle(value: unknown): value is string {
@@ -27,13 +29,14 @@ export function isViewHandle(value: unknown): value is string {
 
 function descriptorFrom(value: unknown): ViewDescriptor | null {
   if (!value || typeof value !== "object") return null;
-  const candidate = value as { handle?: unknown; revision?: unknown };
+  const candidate = value as { handle?: unknown; revision?: unknown; account?: unknown };
   if (!isViewHandle(candidate.handle)) return null;
   const revision =
     typeof candidate.revision === "number" && Number.isInteger(candidate.revision) && candidate.revision > 0
       ? candidate.revision
       : undefined;
-  return { handle: candidate.handle, revision };
+  const account = typeof candidate.account === "string" && candidate.account ? candidate.account : undefined;
+  return { handle: candidate.handle, revision, ...(account ? { account } : {}) };
 }
 
 /** Read the view descriptor from a tool result (`_meta` first, then structuredContent.view). */
@@ -54,9 +57,15 @@ export function readViewDescriptor(result: unknown): ViewDescriptor | null {
 /** The in-memory handle of this one view. Never persisted, never minted here. */
 export class ViewSession {
   private descriptor: ViewDescriptor | undefined;
+  /** Outlives an expired handle, so the replacement view opens on the same account. */
+  private lastAccount: string | undefined;
 
   get handle(): string | undefined {
     return this.descriptor?.handle;
+  }
+
+  get account(): string | undefined {
+    return this.lastAccount;
   }
 
   get revision(): number | undefined {
@@ -87,6 +96,7 @@ export class ViewSession {
       return true;
     }
     this.descriptor = next;
+    this.lastAccount = next.account;
     return true;
   }
 

@@ -6,6 +6,7 @@ import logging
 import json
 from hashlib import sha256
 import os
+from dataclasses import replace
 from threading import Lock, RLock
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,7 @@ from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
 from googleapiclient.http import HttpRequest
 
+from ..common.errors import RecoverableToolError
 from ..runtime import (
     RuntimeSettings,
     get_runtime_settings,
@@ -28,7 +30,17 @@ from ..runtime import (
     local_home_dir,
 )
 from ..tool_tiers import optional_namespaces_default_on
-from .identity import Principal, current_principal
+from .accounts import (
+    AccountSet,
+    GoogleAccount,
+    bound_account,
+    google_principal,
+    load_accounts,
+    new_account_id,
+    registry_lock,
+    save_accounts,
+)
+from .identity import Principal
 from .token_store import (
     EncryptedTokenStore,
     RedisEncryptedTokenStore,
@@ -161,19 +173,151 @@ def is_remote_oauth_mode() -> bool:
     return bool(os.getenv("MCP_GOOGLE_OAUTH_REDIRECT_URL", "").strip())
 
 
-def _run_local_oauth(principal: Principal, credentials_path: Path, scopes: list[str]) -> Credentials:
+def google_account_email(credentials: Credentials) -> str | None:
+    """Address of the Google account a grant belongs to, from a service it covers.
+
+    The granted scopes include no identity scope (asking for one now would send
+    every existing user back through consent), so the first granted service
+    that knows the address answers. ``None`` when none does.
+    """
+
+    def ask(api: str, version: str) -> Any:
+        settings = get_runtime_settings()
+        return build(
+            api, version, http=_build_authorized_http(credentials, settings, api), cache_discovery=False
+        )
+
+    lookups: tuple[tuple[str, Any], ...] = (
+        ("gmail", lambda: ask("gmail", "v1").users().getProfile(userId="me").execute()["emailAddress"]),
+        ("calendar", lambda: ask("calendar", "v3").calendars().get(calendarId="primary").execute()["id"]),
+        ("drive", lambda: ask("drive", "v3").about().get(fields="user").execute()["user"]["emailAddress"]),
+    )
+    for capability, lookup in lookups:
+        if not credentials.has_scopes(CAPABILITY_SCOPES[capability]):
+            continue
+        try:
+            return str(lookup())
+        except Exception as exc:  # noqa: BLE001 - e.g. an API the user did not enable; the next one may answer
+            LOGGER.info("Could not read the account address from %s (%s).", capability, type(exc).__name__)
+    return None
+
+
+def consent_options(principal: Principal, account: GoogleAccount | None) -> dict[str, str]:
+    """Extra Google consent parameters that steer the browser to the right account."""
+    options: dict[str, str] = {}
+    if principal.account is not None:
+        # The browser is already signed in to another account: let the user choose.
+        options["prompt"] = "select_account consent"
+    if account is not None and account.email:
+        options["login_hint"] = account.email
+    return options
+
+
+def _same_address(first: str | None, second: str | None) -> bool:
+    return first is not None and second is not None and first.casefold() == second.casefold()
+
+
+def with_known_addresses(principal: Principal, accounts: AccountSet, store: TokenStore) -> AccountSet:
+    """Look up the addresses of accounts connected before addresses were recorded."""
+    for account in accounts.accounts:
+        if account.email is not None:
+            continue
+        raw = store.load_credentials_json(replace(principal, account=account.id))
+        if raw is None:
+            continue
+        email = google_account_email(Credentials.from_authorized_user_info(json.loads(raw)))
+        accounts = accounts.with_account(replace(account, email=email))
+    return accounts
+
+
+def store_consent(
+    principal: Principal,
+    credentials: Credentials,
+    credentials_json: str,
+    *,
+    label: str | None = None,
+    store: TokenStore,
+) -> Principal:
+    """Store a finished consent under the account it belongs to, and record that account.
+
+    ``principal`` names the account the consent was started for and ``label``
+    the name of an account being added. The browser decides which Google
+    account actually signs in, so with several accounts the address is checked
+    before anything is stored: a grant never lands under another account's label.
+    Returns the storage identity used.
+    """
+    with registry_lock(principal, store):
+        accounts = load_accounts(principal, store=store)
+        if not accounts.registered and principal.account is None and label is None:
+            # One unnamed account: nothing to tell apart.
+            store.save_credentials_json(principal, credentials_json)
+            return principal
+        if label is not None and accounts.registered and principal.account is None:
+            # Two first consents were open at once; the other one finished first.
+            principal = replace(principal, account=new_account_id())
+        email = google_account_email(credentials)
+        if label is not None and principal.account is not None:
+            accounts = with_known_addresses(principal, accounts, store)
+        known = accounts.by_id(principal.account)
+        twin = next(
+            (a for a in accounts.accounts if a.id != principal.account and _same_address(a.email, email)), None
+        )
+        if twin is not None:
+            if known is not None or twin.label is not None:
+                raise RecoverableToolError(
+                    "account_already_connected",
+                    f"The browser signed in to {twin.describe()}, which is already connected. Nothing was changed. "
+                    "Connect again and choose the other Google account in the browser.",
+                    required_action={"action": "connect_again_and_choose_another_google_account"},
+                )
+            # The user named the account they had connected before it had a label.
+            principal, known = replace(principal, account=twin.id), twin
+        elif known is not None and accounts.multiple and known.email and email and not _same_address(known.email, email):
+            raise RecoverableToolError(
+                "wrong_google_account",
+                f"The browser signed in to {email}, but {known.name} is {known.email}. Nothing was changed. "
+                "Connect again and choose that account in the browser.",
+                required_action={"tool": "connect_google_workspace", "arguments": {"account": known.name}},
+            )
+        holder = accounts.find(label) if label is not None else None
+        if holder is not None and holder.id != principal.account:
+            raise RecoverableToolError(
+                "label_in_use",
+                f"{holder.describe()} already has the label {label!r}. Nothing was changed.",
+                required_action={"action": "choose_another_label"},
+            )
+        known = known or GoogleAccount(principal.account)
+        updated = replace(known, label=label or known.label, email=email or known.email)
+        store.save_credentials_json(principal, credentials_json)
+        save_accounts(principal, accounts.with_account(updated), store=store)
+        return principal
+
+
+def run_local_consent(principal: Principal, *, label: str) -> None:
+    """Connect a new, labelled account through the browser on this machine."""
+    credentials_path = resolve_client_credentials_path()
+    if not credentials_path.exists():
+        raise GoogleClientNotConfigured()
+    _run_local_oauth(principal, credentials_path, get_google_scopes(), label=label)
+
+
+def _run_local_oauth(
+    principal: Principal, credentials_path: Path, scopes: list[str], *, label: str | None = None
+) -> Credentials:
     """Connect the local stdio principal without weakening the remote security model."""
     settings = get_runtime_settings()
     timeout_seconds = int(os.getenv("MCP_LOCAL_OAUTH_TIMEOUT_SECONDS", "180"))
     if not 30 <= timeout_seconds <= 900:
         raise ValueError("MCP_LOCAL_OAUTH_TIMEOUT_SECONDS must be between 30 and 900.")
+    bound = bound_account()
     flow = InstalledAppFlow.from_client_secrets_file(str(credentials_path), scopes)
     credentials = flow.run_local_server(
         port=settings.oauth_port,
         open_browser=settings.oauth_open_browser,
         timeout_seconds=timeout_seconds,
+        **consent_options(principal, bound.account if bound is not None else None),
     )
-    get_token_store().save_credentials_json(principal, credentials.to_json())
+    store_consent(principal, credentials, credentials.to_json(), label=label, store=get_token_store())
     return credentials
 
 
@@ -338,7 +482,7 @@ def delete_cached_token(
     expected_fingerprint: str | None = None,
 ) -> bool:
     """Delete credentials only for the authenticated user that owns the token."""
-    principal = principal or current_principal()
+    principal = principal or google_principal()
     try:
         if expected_fingerprint is None:
             get_token_store().delete_credentials(principal)
@@ -361,7 +505,7 @@ def delete_cached_token(
 
 def _get_credentials_unlocked(required_scopes: list[str] | None = None) -> Credentials:
     """Load and refresh credentials isolated to the authenticated MCP user."""
-    principal = current_principal()
+    principal = google_principal()
     credentials_path = resolve_client_credentials_path()
     remote_mode = is_remote_oauth_mode()
     # A local MCPB has one trusted user and one stored grant. Request the complete
@@ -437,7 +581,7 @@ def _get_credentials_unlocked(required_scopes: list[str] | None = None) -> Crede
 
 def get_credentials(required_scopes: list[str] | None = None) -> Credentials:
     """Load/refresh credentials under local and cross-replica critical sections."""
-    principal = current_principal()
+    principal = google_principal()
     store = get_token_store()
     with _credential_lock(principal.storage_key), store.credential_lock(principal):
         return _get_credentials_unlocked(required_scopes)

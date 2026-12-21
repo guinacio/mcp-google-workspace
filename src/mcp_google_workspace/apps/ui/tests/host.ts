@@ -182,6 +182,8 @@ const mintHandle = () => `wsv_${String(++minted).padStart(43, "0")}`;
 const descriptor = (handle: string) => ({
   handle,
   revision: views.get(handle)!.revision,
+  // Present only when the user connected several Google accounts (?account=...).
+  ...(params.get("account") ? { account: params.get("account") } : {}),
   expires_at: 1_790_000_000,
   ttl_seconds: 86_400,
 });
@@ -416,7 +418,8 @@ function invalidArguments(name: string, args: Record<string, unknown>): CallTool
   const schema = serverFixture.inputs[name] ?? serverFixture.inputs[`apps_${name}`];
   if (!schema) return null; // A name the server does not publish (read fallbacks under test).
   const present = Object.keys(args).filter((key) => args[key] !== undefined);
-  const unknown = present.filter((key) => !schema.properties.includes(key));
+  // Every Google tool also takes `account` (common/account_routing.py).
+  const unknown = present.filter((key) => key !== "account" && !schema.properties.includes(key));
   const missing = schema.required.filter((key) => !present.includes(key));
   if (!unknown.length && !missing.length) return null;
   invalidCalls.push({ name, unknown, missing });

@@ -775,6 +775,18 @@ def _always_ask(
     )
 
 
+async def _disconnect_preview(arguments: Arguments, _action: str | None) -> str:
+    from ..auth.google_oauth import account_to_disconnect
+    from .async_ops import run_blocking
+
+    account = await run_blocking(account_to_disconnect, arguments.get("account"))
+    which = f"the Google account {account.describe()}" if account.label or account.email else "this Google account"
+    return (
+        f"Disconnect {which}? The grant is revoked at Google and the stored credentials "
+        "are deleted; reconnecting needs Google consent again."
+    )
+
+
 _BATCH_TRIGGER_TEXT = f"{BULK_THRESHOLD} or more requests, or any delete* request"
 
 CONSENT_TABLE: Final[dict[str, ToolPolicy]] = {
@@ -783,10 +795,7 @@ CONSENT_TABLE: Final[dict[str, ToolPolicy]] = {
     "connect_google_workspace": _write(),
     "disconnect_google_workspace": _always_ask(
         "disconnect",
-        _static(
-            "Disconnect this Google account? The grant is revoked at Google and the stored credentials "
-            "are deleted; reconnecting needs Google consent again."
-        ),
+        _disconnect_preview,
         idempotent=True,
     ),
     "get_google_connection_status": READ,
@@ -794,6 +803,7 @@ CONSENT_TABLE: Final[dict[str, ToolPolicy]] = {
     "prepare_workspace_action": READ,
     "resolve_workspace_resource": READ,
     "search_workspace": READ,
+    "update_google_account": _write(idempotent=True),
     # --- uploads (picker staging area; app callbacks) ------------------------
     "uploads_delete_file": _write(idempotent=True),
     "uploads_file_manager": READ,
@@ -1228,10 +1238,15 @@ class CallBinding:
 
 
 async def render_preview(tool: str, arguments: Arguments, action: str | None) -> str:
+    from ..auth.accounts import named_account
+
     policy = CONSENT_TABLE.get(tool)
     if policy is None or policy.preview is None:
-        return f"Run {tool}?"
-    return await policy.preview(arguments, action)
+        preview = f"Run {tool}?"
+    else:
+        preview = await policy.preview(arguments, action)
+    account = named_account()
+    return preview if account is None else f"{preview}\nGoogle account: {account.describe()}"
 
 
 def _prepare_action(call: CallBinding) -> dict[str, Any]:

@@ -94,10 +94,10 @@ def test_tiers_are_nested_and_the_extended_set_is_exactly_the_difference(tiers) 
 
 
 def test_tool_counts_per_tier(tiers) -> None:
-    # Core: 80 model-visible tools plus the two app-only upload callbacks.
-    assert len(tiers["core"]) == 82
-    assert len(tiers["extended"]) == 91
-    assert len(tiers["complete"]) == 143
+    # Core: 81 model-visible tools plus the two app-only upload callbacks.
+    assert len(tiers["core"]) == 83
+    assert len(tiers["extended"]) == 92
+    assert len(tiers["complete"]) == 144
     app_only = {
         name for name, tool in tiers["core"].items()
         if ((tool.meta or {}).get("ui") or {}).get("visibility") == ["app"]

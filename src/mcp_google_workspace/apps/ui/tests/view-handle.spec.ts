@@ -98,6 +98,23 @@ test("re-requests a fresh view once when the handle expired", async ({ page }) =
   await expect(app.getByText("Failed to navigate week")).toHaveCount(0);
 });
 
+test("keeps every call on the account the view was opened with, also after the handle expired", async ({ page }) => {
+  await page.goto("/tests/host.html?discovery=unsupported&view=expired&account=work%40example.com");
+  const app = appFrame(page);
+  await expect(app.getByRole("button", { name: EVENT, exact: true })).toBeVisible();
+
+  await app.getByRole("button", { name: "Next week" }).click();
+  await expect.poll(async () => (await viewCalls(page)).filter((c) => c.name === "apps_next_range").length).toBe(2);
+  await expect.poll(async () => (await viewCalls(page)).at(-1)?.name).toBe("apps_get_weekly_calendar_view");
+  await app.getByRole("button", { name: EVENT, exact: true }).click();
+  await expect.poll(async () => (await callLog(page)).map((c) => c.name)).toContain("apps_get_event_detail");
+
+  const calls = await callLog(page);
+  expect(calls.length).toBeGreaterThan(4);
+  // Only the first launch, before any result, does not know the account yet.
+  expect(calls.slice(1).map((call) => call.arguments.account)).toEqual(calls.slice(1).map(() => "work@example.com"));
+});
+
 test("stops after a single fresh-view retry when the handle keeps failing", async ({ page }) => {
   await page.goto("/tests/host.html?discovery=unsupported&view=expired-always");
   const app = appFrame(page);

@@ -8,7 +8,7 @@ from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from contextvars import ContextVar
 from contextlib import asynccontextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from hashlib import sha256
 from importlib.metadata import PackageNotFoundError, version
 import json
@@ -600,16 +600,17 @@ _REMOTE_HIDDEN: Final[frozenset[str]] = frozenset(
 
 
 def missing_capability_error(tool: str, capability: str) -> RecoverableToolError:
+    from .account_routing import connect_action
+
     return RecoverableToolError(
         "missing_capability",
         (
             f"{tool} needs the Google {capability} capability, which the caller has not "
             "granted (or has since revoked). Nothing was executed."
         ),
-        required_action={
-            "tool": "connect_google_workspace",
-            "arguments": {"capabilities": [capability]},
-        },
+        required_action=connect_action(
+            {"tool": "connect_google_workspace", "arguments": {"capabilities": [capability]}}
+        ),
     )
 
 
@@ -628,6 +629,7 @@ class CapabilityCatalogMiddleware(Middleware):
         "connect_google_workspace",
         "get_google_connection_status",
         "disconnect_google_workspace",
+        "update_google_account",
         "get_mcp_apps_diagnostics",
         "search_workspace",
         "resolve_workspace_resource",
@@ -682,6 +684,22 @@ class CapabilityCatalogMiddleware(Middleware):
             LOGGER.warning("Google grant could not be read; treating the caller as unconnected.")
             return GrantSnapshot(principal_key="unavailable", revision=None, capabilities=frozenset())
 
+    @classmethod
+    async def _listing_grant(cls) -> Any:
+        """What any of the caller's Google accounts grants: a tool is listed if one can use it."""
+        from ..auth.accounts import BoundAccount, bind_account, load_accounts
+
+        try:
+            accounts = await anyio.to_thread.run_sync(load_accounts)
+        except Exception:  # noqa: BLE001 - unreadable accounts authorize nothing
+            LOGGER.warning("Google accounts could not be read; treating the caller as unconnected.")
+            return replace(await cls._grant(), capabilities=frozenset())
+        grants = []
+        for account in accounts.accounts:
+            with bind_account(BoundAccount(account, accounts)):
+                grants.append(await cls._grant())
+        return replace(grants[0], capabilities=frozenset().union(*(grant.capabilities for grant in grants)))
+
     async def on_list_tools(
         self,
         context: MiddlewareContext[mt.ListToolsRequest],
@@ -692,7 +710,7 @@ class CapabilityCatalogMiddleware(Middleware):
         tools = sorted(await call_next(context), key=lambda tool: tool.name)
         if get_access_token() is None:
             return tools
-        grant = await self._grant()
+        grant = await self._listing_grant()
         return [
             self._remote_tool(tool)
             for tool in tools

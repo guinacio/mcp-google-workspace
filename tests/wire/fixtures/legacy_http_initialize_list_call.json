@@ -22,7 +22,7 @@
           "listChanged": true
         }
       },
-      "instructions": "Unified Google Workspace MCP server with Gmail, Calendar, Drive, Docs, Sheets, Tasks, People, Forms, Slides, and optional Meet/Keep/Chat/Gemini integrations.",
+      "instructions": "Unified Google Workspace MCP server with Gmail, Calendar, Drive, Docs, Sheets, Tasks, People, Forms, Slides, and optional Meet/Keep/Chat/Gemini integrations. A user can connect several Google accounts, each with a label such as Personal or Work: see connect_google_workspace.",
       "protocolVersion": "2025-11-25",
       "serverInfo": {
         "description": "Lets an agent work in a user's Google Workspace: search and send Gmail, read and schedule Calendar events, find and manage Drive files, read and edit Docs, Sheets, Slides and Forms, manage Tasks and Contacts, with consent prompts before consequential actions.",
@@ -85,10 +85,14 @@
           "openWorldHint": true,
           "readOnlyHint": true
         },
-        "description": "Check whether the calling user has a stored Google connection and which services it grants, and what this server offers, without calling Google. Use it before connect_google_workspace, after a consent finishes, or to learn the active tool tier; for remote users tools/list already reflects the current grants, so list tools again after consent. Returns state (connected, refresh_required, missing_scopes, reauth_required, not_connected or error), connected, granted_capabilities, granted_scopes, expires_at, an action hint when the user must reconnect, and server (tool_tier, enabled_namespaces, optional_namespaces, oauth_capabilities, file_inputs, tool_search).",
+        "description": "Check whether the calling user has a stored Google connection and which services it grants, and what this server offers, without calling Google. Use it before connect_google_workspace, after a consent finishes, or to learn the active tool tier; for remote users tools/list already reflects the current grants, so list tools again after consent. Returns state (connected, refresh_required, missing_scopes, reauth_required, not_connected or error), connected, granted_capabilities, granted_scopes, expires_at, an action hint when the user must reconnect, accounts (label, email, default, state), and server (tool_tier, enabled_namespaces, optional_namespaces, file_inputs, tool_search).",
         "inputSchema": {
           "additionalProperties": false,
           "properties": {
+            "account": {
+              "description": "Label or address of the account to report on; omit for the default one.",
+              "type": "string"
+            },
             "capability": {
               "description": "One service to verify, e.g. 'calendar'; if the grant lacks its scopes, state is missing_scopes. Omit to report the overall connection only.",
               "enum": [
@@ -115,6 +119,13 @@
         "outputSchema": {
           "additionalProperties": true,
           "properties": {
+            "accounts": {
+              "description": "Connected Google accounts: label, email, default, state and granted_capabilities of each.",
+              "items": {
+                "type": "object"
+              },
+              "type": "array"
+            },
             "action": {
               "description": "What the user must do to reconnect, or null.",
               "type": [

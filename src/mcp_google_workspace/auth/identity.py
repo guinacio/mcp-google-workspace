@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 import os
 from typing import Any
@@ -21,11 +21,22 @@ class Principal:
     issuer: str
     subject: str
     client_id: str | None = None
+    #: One of the caller's further Google accounts (``auth.accounts``); ``None``
+    #: for the caller itself and its first account.
+    account: str | None = None
 
     @property
     def storage_key(self) -> str:
         """Opaque filesystem-safe key; never expose the raw subject in a path."""
-        return sha256(f"{self.issuer}\x00{self.subject}".encode("utf-8")).hexdigest()
+        key = sha256(f"{self.issuer}\x00{self.subject}".encode("utf-8")).hexdigest()
+        if self.account is None:
+            return key
+        return sha256(f"{key}\x00account\x00{self.account}".encode("utf-8")).hexdigest()
+
+    @property
+    def caller(self) -> Principal:
+        """The MCP caller, whichever of their Google accounts this names."""
+        return self if self.account is None else replace(self, account=None)
 
 
 UNAUTHENTICATED_ISSUER = "unauthenticated"

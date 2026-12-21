@@ -450,6 +450,10 @@ async function initMcpMode() {
 
   // --- Server tool calls -------------------------------------------------------
 
+  /** The account named in the tool call that opened this view, until a result confirms it. */
+  const invokedAccount = (): string | undefined =>
+    typeof invocation.args.account === "string" && invocation.args.account ? invocation.args.account : undefined;
+
   /** Call the tool implementing `operation`; resolves with the raw result. */
   const invokeTool = async <O extends Operation>(
     operation: O,
@@ -463,10 +467,13 @@ async function initMcpMode() {
     if (!candidates.length) {
       throw new ToolCallError("This action is not available for your account here.", "tool", "operation_unavailable");
     }
+    // Every call, writes included, stays on the Google account this view shows.
+    const account = view.account ?? invokedAccount();
+    const routedArgs = account ? { ...args, account } : args;
     let firstFailure: ToolCallError | undefined;
     for (const name of candidates) {
       try {
-        const result = await app.callServerTool({ name, arguments: args }, { signal });
+        const result = await app.callServerTool({ name, arguments: routedArgs }, { signal });
         if (!registry.hasManifest && isReadOperation(operation)) registry.learn(operation, name);
         return result;
       } catch (err) {
