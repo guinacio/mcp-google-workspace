@@ -210,7 +210,7 @@ def register_tools(server: FastMCP) -> None:
             raise provider_tool_error(exc, document_id=document_id) from exc
         return replace_text_result(payload)
 
-    @server.tool(name="batch_update_document", task=True)
+    @server.tool(name="batch_update_document")
     async def batch_update_document(
         document_id: str,
         requests: Annotated[

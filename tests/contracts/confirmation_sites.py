@@ -197,16 +197,15 @@ CONFIRMATION_SITES: list[tuple[str, dict[str, Any]]] = [
 SITE_IDS = [f"{tool}[{action}]" for tool, action in CONSENT_CASES]
 assert len(set(SITE_IDS)) == len(SITE_IDS), "confirmation site ids must be unique"
 
-#: Tools that run as background tasks (``task=True``) among the table's tools.
+#: The raw batchUpdate calls. No tool that can ask for consent is published as a
+#: background task; the task-mode tests turn these into tasks to keep the guard
+#: for such a tool (``TaskConsentMiddleware`` and the in-task ask) covered.
 TASK_SITES = [
     (tool, arguments)
     for (tool, _action), arguments in CONSENT_CASES.items()
     if tool.endswith(("_batch_update_document", "_batch_update_form", "_batch_update_spreadsheet", "_batch_update_presentation"))
 ]
 TASK_SITE_IDS = [tool for tool, _arguments in TASK_SITES]
-#: The other sites: a 2026-07-28 client runs task-capable tools as tasks.
-FOREGROUND_SITES = [site for site in CONFIRMATION_SITES if site not in TASK_SITES]
-FOREGROUND_SITE_IDS = [site_id for site, site_id in zip(CONFIRMATION_SITES, SITE_IDS) if site not in TASK_SITES]
 
 
 def confirmation_operation(tool: str, arguments: dict[str, Any]) -> str:

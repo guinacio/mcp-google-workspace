@@ -30,16 +30,24 @@ documented ``FASTMCP_DOCKET_*`` settings.
 encrypts the caller-context snapshot (access token and HTTP headers) that is
 written to the queue. It does not encrypt tool arguments or results. Every
 server and worker sharing a queue must use the same value.
+
+Which tools are tasks: once a client declares the extension, every call of a
+``task=True`` tool becomes a task whose result the client has to poll for, even
+a call that takes a second. Only work that is really slow is therefore a task:
+Drive transfers and the Gemini media tools. A finished task's result is kept for
+:data:`TASK_RESULT_TTL` unless ``FASTMCP_DOCKET_EXECUTION_TTL`` is set.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import timedelta
 import logging
 import os
 from typing import Any
 
+from fastmcp.utilities.tasks import TaskConfig
 from fastmcp_tasks import TasksExtension
 from fastmcp_tasks.settings import DocketSettings, TasksSettings
 
@@ -48,6 +56,14 @@ LOGGER = logging.getLogger("mcp_google_workspace.tasks")
 TASKS_EXTENSION_ID = TasksExtension.identifier
 DEFAULT_TASK_QUEUE_NAME = "mcp-google-workspace"
 MEMORY_BACKEND_URL = "memory://"
+
+#: How long a finished task's result stays readable. Claude asks servers for at
+#: least an hour; Docket's default is 15 minutes.
+TASK_RESULT_TTL = timedelta(hours=1)
+
+#: Drive uploads and downloads: many finish in seconds, so clients are told to
+#: check sooner than FastMCP's 5-second default.
+TRANSFER_TASK = TaskConfig(mode="optional", poll_interval=timedelta(seconds=2))
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,7 +130,8 @@ def build_tasks_extension(config: TaskBackendConfig | None = None) -> TasksExten
         )
     # Concurrency, worker name, and timing intentionally fall through to the
     # documented FASTMCP_DOCKET_* environment defaults.
-    return TasksExtension(url=resolved.url, name=resolved.name)
+    ttl = None if "execution_ttl" in DocketSettings().model_fields_set else TASK_RESULT_TTL
+    return TasksExtension(url=resolved.url, name=resolved.name, execution_ttl=ttl)
 
 
 def install_tasks_extension(

@@ -362,6 +362,26 @@ def test_listing_cache_hints(client: TestClient) -> None:
     assert_matches_fixture("modern_listing_cache_hints", normalize(payload))
 
 
+def test_skills_list_and_get_carry_what_claude_requires(client: TestClient) -> None:
+    """https://claude.com/docs/connectors/building/skills: result envelope and complete manifests."""
+    listed = modern_request(client, 27, "skills/list").json()["result"]
+    entry = next(item for item in listed["skills"] if item["frontmatter"]["name"] == "edit-documents")
+    fetched = modern_request(client, 28, "skills/get", {"uri": entry["uri"]}).json()["result"]
+    for result in (listed, fetched):
+        assert result["resultType"] == "complete"
+        assert isinstance(result["ttlMs"], int)
+        assert result["cacheScope"] in {"public", "private"}
+    assert fetched["skill"] == entry
+    assert entry["uri"] == "skill://edit-documents/SKILL.md"
+    assert set(entry["frontmatter"]) == {"name", "description"}
+    assert {item["uri"] for item in entry["resources"]} == {
+        "skill://edit-documents/SKILL.md",
+        "skill://edit-documents/references/batch-updates.md",
+    }
+    unknown = modern_request(client, 29, "skills/get", {"uri": "skill://missing/SKILL.md"}).json()
+    assert unknown["error"]["code"] == -32602
+
+
 async def _stdio_discover_and_safe_call() -> dict[str, Any]:
     async with Client(workspace_mcp, mode="auto") as fastmcp_client:
         assert fastmcp_client.protocol_version == MODERN
