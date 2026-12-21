@@ -2,7 +2,7 @@
   "counts": {
     "prompts": 3,
     "resource_templates": 2,
-    "resources": 7,
+    "resources": 18,
     "tools": 82
   },
   "discovery_view": [
@@ -191,6 +191,149 @@
       "name": "gmail_labels",
       "title": null,
       "uri": "gmail://gmail/labels"
+    },
+    {
+      "annotations": null,
+      "description": "Find, read, upload, download, organize and share files in Google Drive. Use to locate a file, summarize its content, bring in a file from the user's device, move or copy files between folders, or check and change who has access.",
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      },
+      "mimeType": "text/markdown",
+      "name": "drive-files/SKILL.md",
+      "title": null,
+      "uri": "skill://drive-files/SKILL.md"
+    },
+    {
+      "annotations": null,
+      "description": "File listing for drive-files",
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      },
+      "mimeType": "application/json",
+      "name": "drive-files/_manifest",
+      "title": null,
+      "uri": "skill://drive-files/_manifest"
+    },
+    {
+      "annotations": null,
+      "description": "Create and edit Google Docs, Sheets, Slides and Forms. Use to write or change a document, fill or update a spreadsheet, build a deck from a template, create a form, or apply formatting, tables, charts and other structural changes.",
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      },
+      "mimeType": "text/markdown",
+      "name": "edit-documents/SKILL.md",
+      "title": null,
+      "uri": "skill://edit-documents/SKILL.md"
+    },
+    {
+      "annotations": null,
+      "description": "File listing for edit-documents",
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      },
+      "mimeType": "application/json",
+      "name": "edit-documents/_manifest",
+      "title": null,
+      "uri": "skill://edit-documents/_manifest"
+    },
+    {
+      "annotations": null,
+      "description": null,
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      },
+      "mimeType": "text/markdown",
+      "name": "edit-documents/references/batch-updates.md",
+      "title": null,
+      "uri": "skill://edit-documents/references/batch-updates.md"
+    },
+    {
+      "annotations": null,
+      "description": "Find, summarize, answer, send and clean up Gmail. Use for inbox catch-ups and triage, finding a message or attachment, replying in a thread, drafting or sending mail, and labeling, archiving or deleting many messages.",
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      },
+      "mimeType": "text/markdown",
+      "name": "email/SKILL.md",
+      "title": null,
+      "uri": "skill://email/SKILL.md"
+    },
+    {
+      "annotations": null,
+      "description": "File listing for email",
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      },
+      "mimeType": "application/json",
+      "name": "email/_manifest",
+      "title": null,
+      "uri": "skill://email/_manifest"
+    },
+    {
+      "annotations": null,
+      "description": "Schedule and change Google Calendar events. Use to find a time that suits several people, book or move meetings, invite guests, set up recurring events, add a Meet link, answer invitations or plan the user's week.",
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      },
+      "mimeType": "text/markdown",
+      "name": "scheduling/SKILL.md",
+      "title": null,
+      "uri": "skill://scheduling/SKILL.md"
+    },
+    {
+      "annotations": null,
+      "description": "File listing for scheduling",
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      },
+      "mimeType": "application/json",
+      "name": "scheduling/_manifest",
+      "title": null,
+      "uri": "skill://scheduling/_manifest"
+    },
+    {
+      "annotations": null,
+      "description": "Connect Google Workspace and fix setup problems with this server. Use when a Workspace tool reports setup_required, reauth_required, missing_capability or a disabled API, when the user wants to connect, switch or disconnect a Google account, or when a tool they expect is missing.",
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      },
+      "mimeType": "text/markdown",
+      "name": "workspace-setup/SKILL.md",
+      "title": null,
+      "uri": "skill://workspace-setup/SKILL.md"
+    },
+    {
+      "annotations": null,
+      "description": "File listing for workspace-setup",
+      "meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      },
+      "mimeType": "application/json",
+      "name": "workspace-setup/_manifest",
+      "title": null,
+      "uri": "skill://workspace-setup/_manifest"
     },
     {
       "annotations": null,
