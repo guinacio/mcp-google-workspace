@@ -161,7 +161,7 @@ def test_modern_mutation_asks_first_and_completes_with_input_responses(
     request = first["inputRequests"]["confirm"]
     assert request["method"] == "elicitation/create"
     assert request["params"]["mode"] == "form"
-    assert request["params"]["requestedSchema"]["properties"]["value"]["type"] == "boolean"
+    assert request["params"]["requestedSchema"]["properties"]["decision"]["default"] == "Approve"
     state = first["requestState"]
     assert isinstance(state, str) and state
     # Sealed on the wire: the plaintext continuation format is not visible.

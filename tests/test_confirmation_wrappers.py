@@ -341,7 +341,7 @@ def test_commit_asking_round_keeps_the_approval_token(workspace_env, fresh_confi
     assert first.input_requests is not None
     confirm = first.input_requests["confirm"]
     assert isinstance(confirm, mcp_types.ElicitRequest)
-    assert "confirm" in confirm.params.requested_schema["properties"]
+    assert "decision" in confirm.params.requested_schema["properties"]
     # A rejected answer round releases the claim as well.
     assert isinstance(retry_without_answer, mcp_types.CallToolResult)
     assert retry_without_answer.is_error is True

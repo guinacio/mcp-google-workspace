@@ -58,14 +58,16 @@
           "mode": "form",
           "requestedSchema": {
             "properties": {
-              "value": {
-                "title": "Value",
-                "type": "boolean"
+              "decision": {
+                "default": "Approve",
+                "enum": [
+                  "Approve",
+                  "Do not approve"
+                ],
+                "title": "Decision",
+                "type": "string"
               }
             },
-            "required": [
-              "value"
-            ],
             "type": "object"
           }
         }

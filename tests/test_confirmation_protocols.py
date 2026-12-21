@@ -55,9 +55,7 @@ from contracts.confirmation_sites import (  # noqa: E402
     TASK_SITES,
     GoogleRecorder,
     answer,
-    answer_field,
     confirmation_operation,
-    explicit_confirm,
     mutations,
 )
 
@@ -200,9 +198,17 @@ def test_modern_ask_round_returns_input_required_before_any_mutation(
     assert isinstance(request, mcp_types.ElicitRequest)
     assert request.params.mode == "form"
     assert request.params.message
-    expected_field = "confirm" if explicit_confirm(tool, arguments) else "value"
-    assert answer_field(first) == expected_field
-    assert request.params.requested_schema["properties"][expected_field]["type"] == "boolean"
+    assert request.params.requested_schema == {
+        "type": "object",
+        "properties": {
+            "decision": {
+                "type": "string",
+                "title": "Decision",
+                "enum": ["Approve", "Do not approve"],
+                "default": "Approve",
+            }
+        },
+    }
 
 
 @pytest.mark.parametrize(("tool", "arguments"), FOREGROUND_SITES, ids=FOREGROUND_SITE_IDS)
@@ -258,7 +264,7 @@ async def _invoke(
             raise RuntimeError("the user closed the dialog without answering")
         if answer_with != "accept":
             return ElicitResult(action=answer_with)  # type: ignore[arg-type]
-        return {name: True for name in params.requested_schema.get("properties", {})}
+        return {}  # the form accepted untouched: one click
 
     kwargs: dict[str, Any] = {} if answer_with is None else {"elicitation_handler": handler}
     async with Client(server, mode=mode, **kwargs) as client:  # type: ignore[arg-type]
@@ -466,7 +472,7 @@ def test_a_client_that_can_ask_is_still_asked_when_it_commits(
         prompts.append(message)
         if answer_with != "accept":
             return ElicitResult(action="decline")
-        return {name: True for name in params.requested_schema.get("properties", {})}
+        return {}  # the form accepted untouched: one click
 
     async def run() -> tuple[Any, Any]:
         async with Client(workspace, elicitation_handler=handler) as client:
@@ -512,7 +518,7 @@ def test_task_mode_call_parks_for_consent(
         prompts.append(message)
         if answer_with != "accept":
             return ElicitResult(action="decline")
-        return {name: True for name in params.requested_schema.get("properties", {})}
+        return {}  # the form accepted untouched: one click
 
     async def run() -> Any:
         async with Client(workspace, elicitation_handler=handler) as client:
