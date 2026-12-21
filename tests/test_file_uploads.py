@@ -10,7 +10,7 @@ import pytest
 import anyio
 from cryptography.fernet import Fernet
 from fastmcp import Client
-from fastmcp.server.providers.addressing import hash_tool
+from fastmcp.server.providers.addressing import hashed_backend_name
 from pydantic import ValidationError
 from jsonschema import Draft202012Validator
 
@@ -45,7 +45,7 @@ async def _file_picker_contract():
         contents = await client.read_resource(uri)
         entry = await client.call_tool("uploads_file_manager", {})
         backend = await client.call_tool(
-            f"{hash_tool('Workspace Files', 'store_files')}_store_files",
+            hashed_backend_name("Workspace Files", "store_files"),
             {"files": []},
         )
     return {tool.name: tool for tool in tools}, uri, resources, contents, entry, backend
@@ -56,7 +56,7 @@ def test_file_picker_uses_the_standard_mcp_apps_contract() -> None:
 
     picker = tools["uploads_file_manager"]
     assert picker.annotations is not None
-    assert uri.startswith("ui://prefab/tool/")
+    assert uri.startswith("ui://prefab/renderer/")
     assert uri.endswith("/renderer.html")
     assert picker.meta["ui"]["visibility"] == ["model"]
     assert "ui/resourceUri" not in picker.meta  # W6: flat alias removed
@@ -220,7 +220,7 @@ def test_local_upload_store_applies_ttl_quota_and_content_checks() -> None:
 
 
 async def _local_upload_round_trips() -> tuple[str, list, dict, dict, list]:
-    store_address = f"{hash_tool('Workspace Files', 'store_files')}_store_files"
+    store_address = hashed_backend_name("Workspace Files", "store_files")
 
     async def call(name: str, arguments: dict):
         # Each call is an independent MCP 2026-07-28 request on a new connection.
@@ -269,7 +269,7 @@ def test_picker_accepts_large_file_between_repeated_small_uploads(
     """Exercise admission as well as storage, including the actual Apps address."""
     monkeypatch.setattr(workspace_file_upload, "_local_store", LocalUploadStore())
     address = (
-        f"{hash_tool('Workspace Files', 'store_files')}_store_files"
+        hashed_backend_name("Workspace Files", "store_files")
         if hashed_address else "uploads_store_files"
     )
     files = [

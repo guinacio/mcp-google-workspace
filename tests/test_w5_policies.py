@@ -190,7 +190,9 @@ def _modern(client: TestClient, method: str, params: dict[str, Any] | None = Non
 
 def test_wire_unknown_tool_is_a_protocol_error(wire: TestClient) -> None:
     response = _modern(wire, "tools/call", {"name": "no_such_tool", "arguments": {}}, name="no_such_tool")
-    assert response.status_code == 400
+    # MCP SDK 2.4 keeps HTTP 400 for a malformed envelope; a handler's own
+    # JSON-RPC error travels with 200.
+    assert response.status_code == 200
     error = response.json()["error"]
     assert error["code"] == -32602
     assert error["data"]["code"] == "unknown_tool"

@@ -6,6 +6,10 @@
     },
     "result": {
       "capabilities": {
+        "extensions": {
+          "io.modelcontextprotocol/tasks": {},
+          "io.modelcontextprotocol/ui": {}
+        },
         "logging": {},
         "prompts": {
           "listChanged": true
