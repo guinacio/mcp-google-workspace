@@ -7,6 +7,14 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ## Unreleased
 
+### Added
+
+- **Skills served over MCP.** Five Agent Skills (`workspace-setup`, `email`,
+  `scheduling`, `drive-files`, `edit-documents`) are published through the
+  Skills extension (`io.modelcontextprotocol/skills`, SEP-2640) and as
+  `skill://` resources. They cover the order of calls, the choice between tools
+  and Google's request formats; no tool depends on them.
+
 ### Changed
 
 - **Only slow tools run as background tasks.** With a client that supports the
@@ -20,6 +28,18 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
   unchanged.
 - **Finished task results are kept for 1 hour** (was 15 minutes), unless
   `FASTMCP_DOCKET_EXECUTION_TTL` is set.
+
+## 2.3.0 — 2026-12-21
+
+A minor release: the server asks fewer questions by default, a local install
+works without setting variables, and FastMCP and the MCP SDK are up to date. No
+tool name or input parameter changed. **Mail is now sent without a question from
+the server unless `MCP_CONSENT=required` is set**; set it before upgrading an
+unattended assistant that relied on that question. Scopes, the token store, the
+upload store and the operation records are unchanged.
+
+### Changed
+
 - **Fewer questions by default.** `MCP_CONSENT` has a new default, `essential`:
   the server asks before a call emails calendar guests, posts to Chat, opens
   access, or destroys something for good. It no longer asks before mail is sent
@@ -45,6 +65,8 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
   Bearer tokens are now also rejected before their `nbf` time by FastMCP
   itself, and FastMCP's fixes since 4.1.6 are included. Upgrade HTTP replicas
   and task workers together.
+  `pydocket` stays below 0.31: later versions crash the idle task consumer of an
+  HTTP replica that sets `FASTMCP_DOCKET_CONCURRENCY=0`.
 - **Upload picker addresses follow FastMCP 4.2.** The picker's view URI is now
   `ui://prefab/renderer/<digest>/renderer.html`; the previous URI stays
   readable. The app-only callbacks behind it are addressed as
@@ -59,11 +81,6 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ### Added
 
-- **Skills served over MCP.** Five Agent Skills (`workspace-setup`, `email`,
-  `scheduling`, `drive-files`, `edit-documents`) are published through the
-  Skills extension (`io.modelcontextprotocol/skills`, SEP-2640) and as
-  `skill://` resources. They cover the order of calls, the choice between tools
-  and Google's request formats; no tool depends on them.
 - **A default home for local installs.** Local stdio reads the OAuth client from
   `.mcp-google-workspace` in the home folder and keeps encrypted sign-ins there
   when `MCP_CREDENTIALS_DIR` and `MCP_USER_TOKEN_DIR` are not set. Google's

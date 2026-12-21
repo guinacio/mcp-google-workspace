@@ -1,7 +1,7 @@
 {
   "name": "google-workspace",
   "description": "Gmail, Calendar, Drive, Docs, Sheets, Slides, Forms, Tasks and Contacts for Claude via MCP",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "mcpServers": {
     "google-workspace": {
       "command": "uv",
