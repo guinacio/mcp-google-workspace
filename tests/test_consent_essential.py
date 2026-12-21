@@ -26,7 +26,6 @@ from contracts.confirmation_sites import CONSENT_CASES, FULL_TABLE_ENV, GoogleRe
 #: No question by default: recoverable changes, and the mail sends left to the host app.
 RUNS = {
     ("gmail_delete", "batch_trash"),
-    ("gmail_delete_draft", "delete_draft"),
     ("gmail_manage_filters", "delete_filter"),
     ("gmail_manage_forwarding", "delete_forwarding_address"),
     ("gmail_modify_messages", "modify_messages"),
@@ -100,6 +99,7 @@ def test_every_row_either_asks_or_runs_as_listed(tool: str, action: str) -> None
         ("forms_batch_update_form", {"form_id": "f1", "requests": [{"deleteItem": {"location": {"index": 0}}}]}),
         ("gmail_delete", {"message_ids": [f"m{i}" for i in range(20)], "mode": "permanent"}),
         ("drive_share_file", {"file_id": "f1", "type": "anyone", "role": "reader"}),
+        ("gmail_delete_draft", {"draft_id": "d1"}),
     ],
 )
 def test_calls_that_reach_people_or_destroy_data_still_ask(
@@ -116,7 +116,6 @@ def test_calls_that_reach_people_or_destroy_data_still_ask(
     [
         ("gmail_modify_messages", "modify_messages"),
         ("gmail_delete", "batch_trash"),
-        ("gmail_delete_draft", "delete_draft"),
         ("drive_unshare_file", "delete_permission"),
         ("tasks_delete_task", "delete_task"),
         ("calendar_delete_event", "delete_event"),
