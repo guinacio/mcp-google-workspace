@@ -396,11 +396,13 @@ def test_mrtr_confirmation_asked_on_one_replica_answered_on_the_other(fleet: Fle
     tampered_state = state[:-6] + ("A" if state[-6] != "A" else "B") + state[-5:]
     tampered = fleet.post("tools/call", {"name": name, "arguments": arguments, **_accept(tampered_state)},
                           subject="carol", name=name, capabilities=ELICITATION)
-    assert tampered.response.status_code == 400
+    # A JSON-RPC error in a well-formed envelope: HTTP 200 since MCP SDK 2.4.
+    assert tampered.response.status_code == 200
     assert tampered.body["error"]["data"] == {"reason": "invalid_request_state"}
     foreign = fleet.post("tools/call", {"name": name, "arguments": arguments, **_accept(state)},
                          subject="dave", name=name, capabilities=ELICITATION)
-    assert foreign.response.status_code == 400
+    assert foreign.response.status_code == 200
+    assert foreign.body["error"]["data"] == {"reason": "invalid_request_state"}
     assert fleet.calls_matching(contact) == []
 
     answered = fleet.tool("carol", name, arguments, capabilities=ELICITATION, extra=_accept(state))
