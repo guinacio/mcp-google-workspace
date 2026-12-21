@@ -7,11 +7,12 @@ import base64
 import os
 import secrets
 from typing import Annotated, Any, Literal
+import fastmcp
 from fastmcp import FastMCP
 from googleapiclient.errors import HttpError
 from fastmcp.tools import InputRequiredToolResult, ToolResult
 import mcp_types
-from fastmcp.server.providers.addressing import hash_tool, hashed_resource_uri
+from fastmcp.server.providers.addressing import hashed_backend_name
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
@@ -72,7 +73,7 @@ from .chat import chat_mcp
 from .docs import docs_mcp
 from .drive import drive_mcp
 from .forms import forms_mcp
-from .file_uploads import workspace_file_upload
+from .file_uploads import PICKER_VIEW_URI_PREFIX, PickerViewMetadataMiddleware, workspace_file_upload
 from .gemini import gemini_mcp
 from .gmail import gmail_mcp
 from .keep import keep_mcp
@@ -100,6 +101,10 @@ SERVER_ICONS = [
         sizes=["1024x1024"],
     )
 ]
+
+# This server never publishes change events, so it must not advertise listChanged
+# or hold subscriptions/listen streams open. FastMCP reads this at construction.
+fastmcp.settings.enable_subscriptions_listen = False
 
 workspace_mcp = FastMCP(
     name="google-workspace-mcp",
@@ -133,6 +138,7 @@ workspace_mcp.add_middleware(ProductionControlMiddleware())
 workspace_mcp.add_middleware(CapabilityCatalogMiddleware())
 workspace_mcp.add_middleware(TaskConsentMiddleware())
 workspace_mcp.add_middleware(ResourceHandleMiddleware())
+workspace_mcp.add_middleware(PickerViewMetadataMiddleware())
 
 
 @workspace_mcp.custom_route("/health/live", methods=["GET"], include_in_schema=False)
@@ -246,9 +252,14 @@ async def get_mcp_apps_diagnostics(
     hidden_callbacks (the hashed addresses of the store_files and delete_file callbacks), max_file_bytes and self_test.
     With run_self_test the call fails if the store callback returns no usable file handle."""
     picker_name = "uploads_file_manager"
-    store_address = f"{hash_tool('Workspace Files', 'store_files')}_store_files"
-    delete_address = f"{hash_tool('Workspace Files', 'delete_file')}_delete_file"
-    resource_uri = str(hashed_resource_uri("Workspace Files", "file_manager"))
+    store_address = hashed_backend_name("Workspace Files", "store_files")
+    delete_address = hashed_backend_name("Workspace Files", "delete_file")
+    # FastMCP derives the renderer URI from the renderer version and view metadata.
+    resource_uri = next(
+        str(resource.uri)
+        for resource in await workspace_mcp.list_resources(run_middleware=False)
+        if str(resource.uri).startswith(PICKER_VIEW_URI_PREFIX)
+    )
     renderer_mode = (
         "bundled"
         if os.getenv("PREFAB_BUNDLED_RENDERER", "").strip()
