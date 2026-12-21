@@ -34,6 +34,7 @@ from ..schemas import (
 from ..presentation import file_envelope, file_summary, files_page
 from ...common.errors import RecoverableToolError
 from ...common.resources import clean_web_url
+from ...common.task_backend import TRANSFER_TASK
 from ...common.text_paging import paged_text
 from ...common.timezone import in_account_timezone
 from ...gmail.presentation import html_to_text, remove_invisible_characters
@@ -440,7 +441,7 @@ def register(server: FastMCP) -> None:
         )
         return {"status": "ok", "file": file_summary(created)}
 
-    @server.tool(name="upload_file", task=True)
+    @server.tool(name="upload_file", task=TRANSFER_TASK)
     async def upload_file(
         local_path: Annotated[
             str | None,
@@ -820,7 +821,7 @@ def register(server: FastMCP) -> None:
         )
         return {"status": "ok", "mode": "permanent", "file_id": request.file_id}
 
-    @server.tool(name="download_file", task=True)
+    @server.tool(name="download_file", task=TRANSFER_TASK)
     async def download_file(
         file_id: str,
         output_path: Annotated[

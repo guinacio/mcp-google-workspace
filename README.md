@@ -13,7 +13,7 @@ Production-oriented Google Workspace MCP package with:
 - Google Slides MCP: presentations, slide pages, thumbnails, text replacement, and raw batch updates.
 - MCP Apps Dashboard: workspace dashboard app-layer tools/resources with interactive UI.
 - Optional Google Keep MCP, Google Chat MCP, Google Meet MCP, and Gemini media integrations behind feature flags.
-- FastMCP advanced features: progress updates, background tasks, resources, and prompts on MCP 2026-07-28.
+- FastMCP advanced features: served skills, progress updates, background tasks, resources, and prompts on MCP 2026-07-28.
 - Composed server architecture: Gmail + Calendar + Drive + Sheets + Docs + Tasks + People + Forms + Slides mounted by default, with optional Apps/Keep/Chat/Meet/Gemini namespaces.
 - Protocol support: MCP **2026-07-28** (modern, no session) plus legacy handshake-era connectivity for **2024-11-05 through 2025-11-25**, over both stdio and Streamable HTTP.
 
@@ -628,6 +628,28 @@ Each dashboard view has its own server-side state (current view, anchor date, se
 
 **Requires:** MCP client with App/iframe rendering support.
 
+### Skills
+
+The server ships [Agent Skills](https://agentskills.io/specification) through the MCP [Skills extension](https://modelcontextprotocol.io/extensions/skills/overview) (`io.modelcontextprotocol/skills`). A client that supports it shows the model only each skill's name and description, and loads the instructions when a task calls for them. There is nothing to install or enable.
+
+| Skill | Covers |
+|-------|--------|
+| `workspace-setup` | Connecting a Google account, fixing setup and permission errors, finding out why a tool is missing |
+| `email` | Inbox triage, Gmail queries, replies and drafts, cleaning up many messages |
+| `scheduling` | Finding a time across calendars, invitations, recurring events, time zones |
+| `drive-files` | Finding, reading, uploading, organizing and sharing files |
+| `edit-documents` | Docs, Sheets, Slides and Forms edits, with working raw `batch_update` requests |
+
+Other clients can read the same files as `skill://` resources, and every tool works without them. To add or change a skill, edit its folder in `src/mcp_google_workspace/skills/`.
+
+**Requires:** MCP 2026-07-28 and a client with the Skills extension, such as [Claude or Claude Code](https://claude.com/docs/connectors/building/skills).
+
+### Background Tasks
+
+Slow calls run as background tasks through the MCP [Tasks extension](https://modelcontextprotocol.io/extensions/tasks/overview) (`io.modelcontextprotocol/tasks`), so the agent can keep working while they finish: `drive_upload_file`, `drive_download_file` and the four Gemini media tools. A client without the extension gets the result inline as before. Everything else always answers directly, because a client has to poll for a task's result and that would only slow a short call down. Finished results are kept for one hour (`FASTMCP_DOCKET_EXECUTION_TTL`).
+
+**Requires:** MCP 2026-07-28 and a client with the Tasks extension.
+
 ### Progress Notifications
 
 Long-running tools emit incremental `notifications/progress` messages via `ctx.report_progress(current, total, description)`. Clients that handle progress notifications can display progress bars or status messages during API-heavy operations.
@@ -636,7 +658,7 @@ Tools that emit progress:
 
 | Namespace | Tools |
 |-----------|-------|
-| Drive | `upload_file`, `update_file_content`, `download_file`, `export_google_file` |
+| Drive | `upload_file`, `download_file` |
 | Apps | `get_dashboard`, `get_weekly_calendar_view`, `get_event_detail`, `get_email_detail`, `get_email_attachment` |
 | Chat | `list_spaces`, `list_messages` |
 

@@ -81,6 +81,7 @@ from .keep import keep_mcp
 from .meet import meet_mcp
 from .people import people_mcp
 from .sheets import sheets_mcp
+from .skills_provider import build_skills_provider
 from .slides import slides_mcp
 from .tasks import tasks_mcp
 from .tool_tiers import hidden_tools, tool_tier
@@ -117,7 +118,9 @@ workspace_mcp = FastMCP(
         "Unified Google Workspace MCP server with Gmail, Calendar, Drive, Docs, Sheets, "
         "Tasks, People, Forms, Slides, and optional Meet/Keep/Chat/Gemini integrations. "
         "A user can connect several Google accounts, each with a label such as Personal or Work: "
-        "see connect_google_workspace."
+        "see connect_google_workspace. "
+        "Skills on this server (skills/list, or the skill:// resources) explain setup and the common "
+        "email, scheduling, Drive and document workflows."
     ),
     lifespan=production_lifespan,
     # Seals multi-round-trip continuation state (confirmations). Shared across
@@ -201,6 +204,8 @@ if is_meet_enabled():
     workspace_mcp.mount(meet_mcp, namespace="meet")
 
 register_connection_tools(workspace_mcp)
+# Agent Skills for setup and the common workflows (MCP Skills extension, SEP-2640).
+workspace_mcp.add_provider(build_skills_provider())
 
 
 class McpAppsCallbacks(BaseModel):
