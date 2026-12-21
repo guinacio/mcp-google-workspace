@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 from typing import Any
 
+from cryptography.fernet import Fernet
 import pytest
 
 from mcp_google_workspace.auth import google_auth
@@ -16,8 +21,6 @@ from mcp_google_workspace.runtime import get_token_storage_settings
 @pytest.fixture
 def home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     """A local server with an empty home folder and working directory."""
-    from cryptography.fernet import Fernet
-
     for name in ("MCP_CREDENTIALS_DIR", "MCP_USER_TOKEN_DIR", "MCP_GOOGLE_OAUTH_REDIRECT_URL"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("MCP_RUNTIME_MODE", "bundle")
@@ -39,6 +42,48 @@ def test_tokens_default_to_the_home_folder_locally(home: Path) -> None:
 def test_an_unset_bundle_setting_uses_the_default(home: Path, monkeypatch: pytest.MonkeyPatch, empty: str) -> None:
     monkeypatch.setenv("MCP_CREDENTIALS_DIR", empty)
     assert get_token_storage_settings().user_token_dir.parent == home.resolve()
+
+
+def test_the_bundle_ignores_settings_the_host_left_unfilled(tmp_path: Path) -> None:
+    """An MCPB host can pass an empty optional setting through as its literal placeholder."""
+    script = """
+import json, os
+import mcp_google_workspace.bundle_entry
+from mcp_google_workspace.auth.google_auth import resolve_client_credentials_path
+from mcp_google_workspace.runtime import get_runtime_settings, get_token_storage_settings
+print(json.dumps({
+    "client": str(resolve_client_credentials_path()),
+    "tokens": str(get_token_storage_settings().user_token_dir),
+    "gemini_key": get_runtime_settings().gemini_api_key,
+    "principal": os.environ.get("MCP_LOCAL_PRINCIPAL"),
+}))
+"""
+    home = tmp_path / "home"
+    work = tmp_path / "work"
+    home.mkdir()
+    work.mkdir()
+    environment = {
+        **os.environ,
+        "HOME": str(home),
+        "USERPROFILE": str(home),
+        "MCP_RUNTIME_MODE": "bundle",
+        "MCP_CREDENTIALS_DIR": "${user_config.credentials_dir}",
+        "MCP_USER_TOKEN_DIR": "${user_config.user_token_dir}",
+        "GEMINI_API_KEY": "${user_config.gemini_api_key}",
+        "MCP_LOCAL_PRINCIPAL": "me",
+        "MCP_TOKEN_ENCRYPTION_KEY": Fernet.generate_key().decode(),
+    }
+    result = subprocess.run(
+        [sys.executable, "-c", script], cwd=work, env=environment, capture_output=True, text=True, timeout=60
+    )
+    assert result.returncode == 0, result.stderr
+    folder = home / ".mcp-google-workspace"
+    assert json.loads(result.stdout.splitlines()[-1]) == {
+        "client": str(folder / "credentials.json"),
+        "tokens": str((folder / "workspace-user-tokens").resolve()),
+        "gemini_key": None,
+        "principal": "me",
+    }
 
 
 def test_http_deployments_still_have_to_choose_a_token_folder(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
