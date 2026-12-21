@@ -352,7 +352,7 @@ def register(server: FastMCP) -> None:
         draft_id: str,
         ctx: Context | None = None,
     ) -> dict[str, Any]:
-        """Permanently delete one Gmail draft after asking the user to confirm; it does not go to Trash. To change a draft instead use gmail_save_draft with its draft_id. Returns status 'ok' with the draft_id, or status 'cancelled' if the user declines. Cannot be undone."""
+        """Permanently delete one Gmail draft; it does not go to Trash. To change a draft instead use gmail_save_draft with its draft_id. Returns status 'ok' with the draft_id. Cannot be undone."""
         request = DeleteDraftRequest(draft_id=draft_id)
         service = gmail_service()
         LOGGER.debug(f"Deleting Gmail draft {request.draft_id}.")

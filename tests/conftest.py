@@ -102,3 +102,9 @@ def pytest_configure(config) -> None:  # type: ignore[no-untyped-def]
         "markers",
         "fleet: Docker fleet qualification (deploy/fleet-test); skipped unless MCP_FLEET_TEST=1",
     )
+
+
+@pytest.fixture
+def ask_about_everything(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``MCP_CONSENT=required``: tests of the consent machinery use every row of the table."""
+    monkeypatch.setenv("MCP_CONSENT", "required")

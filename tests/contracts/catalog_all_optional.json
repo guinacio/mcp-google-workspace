@@ -1865,7 +1865,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Create an event on one calendar, optionally with guests, a Meet link, reminders, attachments or a recurrence rule. The time is first checked against that calendar's busy times only, and an overlap fails with a conflict error that creates nothing; to plan around other people's calendars use calendar_find_free_time first. Returns status 'ok', event (id, title, start and end in the event's timezone, url, meeting_url, attendees and the other calendar_read_events fields), deduplicated (true when idempotency_key matched an existing event) and warnings, non-empty when the conflict check could not run. An event with guests asks the user to confirm first; they are emailed only as send_updates says.",
+      "description": "Create an event on one calendar, optionally with guests, a Meet link, reminders, attachments or a recurrence rule. The time is first checked against that calendar's busy times only, and an overlap fails with a conflict error that creates nothing; to plan around other people's calendars use calendar_find_free_time first. Returns status 'ok', event (id, title, start and end in the event's timezone, url, meeting_url, attendees and the other calendar_read_events fields), deduplicated (true when idempotency_key matched an existing event) and warnings, non-empty when the conflict check could not run. Guests are emailed only as send_updates says, and emailing them asks the user to confirm first.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2124,7 +2124,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Delete an event from a calendar. The user is asked to confirm first, and declining returns status 'cancelled' with nothing deleted. Returns status 'ok' and event_id once the event is deleted. Guests are notified of the cancellation as send_updates says.",
+      "description": "Delete an event from a calendar. Emailing guests (send_updates) asks the user to confirm first, and declining returns status 'cancelled' with nothing deleted. Returns status 'ok' and event_id once the event is deleted. Guests are notified of the cancellation as send_updates says.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3009,7 +3009,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Add files to and remove files from an existing event's attachments in one change, keeping the others; give add, remove or both. To replace the whole list use calendar_update_event, and to save an attached file use drive_download_file with its file_id. Returns status 'ok', event (the updated event in the calendar_read_events shape), added_count and removed_count (0 when nothing matched). Removing attachments, or a send_updates that emails guests, asks the user to confirm first; declining returns status 'cancelled' with nothing changed.",
+      "description": "Add files to and remove files from an existing event's attachments in one change, keeping the others; give add, remove or both. To replace the whole list use calendar_update_event, and to save an attached file use drive_download_file with its file_id. Returns status 'ok', event (the updated event in the calendar_read_events shape), added_count and removed_count (0 when nothing matched). A send_updates that emails guests asks the user to confirm first; declining returns status 'cancelled' with nothing changed.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3136,7 +3136,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Change an existing event: only the fields you pass change, but attendees, attachments and recurrence each replace the whole existing list. When both start_datetime and end_datetime are given, the new time is checked against the calendar's other events and an overlap fails with a conflict error that changes nothing. Changing the guest list or recurrence, or a send_updates that emails guests, asks the user to confirm first. Returns status 'ok', event (the updated event in the calendar_read_events shape, times in timezone or else the account's zone) and warnings, non-empty when the conflict check could not run; guests are notified as send_updates says.",
+      "description": "Change an existing event: only the fields you pass change, but attendees, attachments and recurrence each replace the whole existing list. When both start_datetime and end_datetime are given, the new time is checked against the calendar's other events and an overlap fails with a conflict error that changes nothing. A send_updates that emails guests asks the user to confirm first. Returns status 'ok', event (the updated event in the calendar_read_events shape, times in timezone or else the account's zone) and warnings, non-empty when the conflict check could not run; guests are notified as send_updates says.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3253,7 +3253,7 @@
             "type": "string"
           },
           "recurrence": {
-            "description": "New RFC 5545 recurrence lines replacing the old ones, e.g. ['RRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=10']. Passing it, even as an empty list, asks the user to confirm first, because it changes every occurrence.",
+            "description": "New RFC 5545 recurrence lines replacing the old ones, e.g. ['RRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=10']. It changes every occurrence of the series.",
             "items": {
               "type": "string"
             },
@@ -4564,7 +4564,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Apply raw Google Docs API batchUpdate requests for edits the simpler tools cannot make: formatting, tables, images, inserts at an index and deletions. For plain appends use docs_append_document_text, and for find-and-replace docs_replace_document_text. Ten or more requests, or any delete* request, ask the user to confirm first; dry_run previews without changing anything. The requests are applied atomically: if one is invalid, none is applied. Returns status 'ok', document_id, revision_id (the revision after the update), replies (Google's reply objects, one per request, in order) and count.",
+      "description": "Apply raw Google Docs API batchUpdate requests for edits the simpler tools cannot make: formatting, tables, images, inserts at an index and deletions. For plain appends use docs_append_document_text, and for find-and-replace docs_replace_document_text. dry_run previews without changing anything. The requests are applied atomically: if one is invalid, none is applied. Returns status 'ok', document_id, revision_id (the revision after the update), replies (Google's reply objects, one per request, in order) and count.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -6243,7 +6243,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Revoke one person's, group's, domain's or link's access to a Drive file or folder. Find the permission_id with drive_list_permissions; to lower access instead of removing it use drive_share_file with permission_id. Returns status 'ok' with file_id and permission_id, or status 'cancelled' if the user declines. It asks the user to confirm first; undo by granting access again with drive_share_file.",
+      "description": "Revoke one person's, group's, domain's or link's access to a Drive file or folder. Find the permission_id with drive_list_permissions; to lower access instead of removing it use drive_share_file with permission_id. Returns status 'ok' with file_id and permission_id, or status 'cancelled' if the user declines. Undo by granting access again with drive_share_file.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -6583,7 +6583,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Apply raw Google Forms API batchUpdate requests to a form's questions and info: add, update, move or delete items, or change the title, description and quiz settings. Publishing and whether the form accepts responses are not set here; forms_set_form_publish_settings covers those. Ten or more requests, or any delete* request, ask the user to confirm first; dry_run only previews. Returns status ok, form_id, revision_id (the revision after the update), replies (Google's, one per request in order; createItem gives itemId and questionId), count and form (the forms_get_form shape with include_form_in_response, else null).",
+      "description": "Apply raw Google Forms API batchUpdate requests to a form's questions and info: add, update, move or delete items, or change the title, description and quiz settings. Publishing and whether the form accepts responses are not set here; forms_set_form_publish_settings covers those. A delete* request asks the user to confirm first; dry_run only previews. Returns status ok, form_id, revision_id (the revision after the update), replies (Google's, one per request in order; createItem gives itemId and questionId), count and form (the forms_get_form shape with include_form_in_response, else null).",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -7825,7 +7825,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Delete Gmail messages or one whole conversation: move them to Trash (default) or, with mode 'permanent', delete them for good. Prefer Trash, which gmail_modify_messages with untrash=true can undo; to only hide mail from the inbox, archive it with gmail_modify_messages instead. Returns status 'ok', mode, message_ids or thread_id and processed, or status 'cancelled' if the user declines. Permanent deletion, and trashing 10 or more messages, asks the user to confirm first; permanent deletion cannot be undone. Trashing several messages goes one by one, so a failure part-way leaves the earlier ones in Trash.",
+      "description": "Delete Gmail messages or one whole conversation: move them to Trash (default) or, with mode 'permanent', delete them for good. Prefer Trash, which gmail_modify_messages with untrash=true can undo; to only hide mail from the inbox, archive it with gmail_modify_messages instead. Returns status 'ok', mode, message_ids or thread_id and processed, or status 'cancelled' if the user declines. Permanent deletion asks the user to confirm first and cannot be undone. Trashing several messages goes one by one, so a failure part-way leaves the earlier ones in Trash.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -7907,7 +7907,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Permanently delete one Gmail draft after asking the user to confirm; it does not go to Trash. To change a draft instead use gmail_save_draft with its draft_id. Returns status 'ok' with the draft_id, or status 'cancelled' if the user declines. Cannot be undone.",
+      "description": "Permanently delete one Gmail draft; it does not go to Trash. To change a draft instead use gmail_save_draft with its draft_id. Returns status 'ok' with the draft_id. Cannot be undone.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -8594,7 +8594,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "List, create or delete Gmail filters, the rules that label, archive, mark read or forward incoming mail as it arrives. A filter acts only on mail that arrives afterwards; to change existing messages use gmail_modify_messages. Returns action with filters (id, criteria and action, each with only the fields set, named as the inputs, labels as add_label_ids and remove_label_ids) and count for list, status 'ok' and filter for create, or status 'ok' and filter_id for delete; status 'cancelled' if the user declines. Deleting, and creating a filter that forwards or trashes mail, asks the user to confirm first; mail a filter already labeled or moved stays as it is.",
+      "description": "List, create or delete Gmail filters, the rules that label, archive, mark read or forward incoming mail as it arrives. A filter acts only on mail that arrives afterwards; to change existing messages use gmail_modify_messages. Returns action with filters (id, criteria and action, each with only the fields set, named as the inputs, labels as add_label_ids and remove_label_ids) and count for list, status 'ok' and filter for create, or status 'ok' and filter_id for delete; status 'cancelled' if the user declines. Creating a filter that forwards or trashes mail asks the user to confirm first; mail a filter already labeled or moved stays as it is.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -8789,7 +8789,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "List, look up, register or remove the addresses this Gmail account may forward mail to, with their verification status. Actual forwarding is set up with a gmail_manage_filters filter whose forward address is 'accepted'; create and delete work only for service accounts with domain-wide delegation, so an ordinary user sign-in gets a permission error. Returns action with forwarding_addresses and count (list), or forwarding_address; each has forwarding_email and verification_status ('accepted' or 'pending'); create and delete return status 'ok', or 'cancelled' if the user declines. Creating and deleting ask the user to confirm first; creating may email the address a verification link.",
+      "description": "List, look up, register or remove the addresses this Gmail account may forward mail to, with their verification status. Actual forwarding is set up with a gmail_manage_filters filter whose forward address is 'accepted'; create and delete work only for service accounts with domain-wide delegation, so an ordinary user sign-in gets a permission error. Returns action with forwarding_addresses and count (list), or forwarding_address; each has forwarding_email and verification_status ('accepted' or 'pending'); create and delete return status 'ok', or 'cancelled' if the user declines. Creating asks the user to confirm first and may email the address a verification link.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -9221,7 +9221,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Change the state of Gmail messages or of one whole conversation: add or remove labels by name or ID, mark read or unread, archive or move back to the inbox, report spam or not spam, or restore from Trash, in one call. Use gmail_delete to move mail to Trash or delete it, and gmail_manage_labels to create or rename labels. Returns status 'ok', the label IDs added and removed, untrashed, processed and messages (id, thread_id, label_ids) when Gmail reports them (one message or a thread). Changing 10 or more message_ids asks the user to confirm first.",
+      "description": "Change the state of Gmail messages or of one whole conversation: add or remove labels by name or ID, mark read or unread, archive or move back to the inbox, report spam or not spam, or restore from Trash, in one call. Use gmail_delete to move mail to Trash or delete it, and gmail_manage_labels to create or rename labels. Returns status 'ok', the label IDs added and removed, untrashed, processed and messages (id, thread_id, label_ids) when Gmail reports them (one message or a thread).",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -11301,7 +11301,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Remove collaborators' access to a Keep note by permission name.\n\nPermission names come from keep_share_note results. Returns status 'ok' and removed_permissions, the names that were removed. The owner's permission cannot be removed. The user is asked to confirm first, and the call returns status 'cancelled' if declined.",
+      "description": "Remove collaborators' access to a Keep note by permission name.\n\nPermission names come from keep_share_note results. Returns status 'ok' and removed_permissions, the names that were removed. The owner's permission cannot be removed.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -12560,7 +12560,7 @@
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "Preview a consequential call (sending mail, sharing, permanent deletion, forwarding, a bulk change) and bind it to a one-time commit token, for clients that cannot ask the user directly: a direct call of such a tool fails with confirmation_required and names this tool as the next step. Nothing runs here. Returns status 'prepared', action, preview (the exact text to show the user before committing), commit_token, expires_at (epoch seconds, 10 minutes ahead by default) and next_action; a call that needs no consent fails with invalid_input naming the direct call.",
+      "description": "Preview a consequential call (sending mail, sharing, permanent deletion, forwarding) and bind it to a one-time commit token, for clients that cannot ask the user directly: a direct call of such a tool fails with confirmation_required and names this tool as the next step. Nothing runs here. Returns status 'prepared', action, preview (the exact text to show the user before committing), commit_token, expires_at (epoch seconds, 10 minutes ahead by default) and next_action; a call that needs no consent fails with invalid_input naming the direct call.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -12955,7 +12955,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Apply raw Google Sheets API batchUpdate requests for structure and formatting: adding, renaming or deleting sheets, formatting, merges, charts. To write cell values use sheets_update_sheet_values or sheets_append_sheet_values instead. Ten or more requests, or any delete* request, ask the user to confirm first; dry_run previews without changing anything. Requests apply atomically: if one is invalid, none is applied. Returns status 'ok', spreadsheet_id, replies (Google's, one per request in order, e.g. addSheet.properties.sheetId), count and spreadsheet (the sheets_get_spreadsheet shape when requested, else null).",
+      "description": "Apply raw Google Sheets API batchUpdate requests for structure and formatting: adding, renaming or deleting sheets, formatting, merges, charts. To write cell values use sheets_update_sheet_values or sheets_append_sheet_values instead. dry_run previews without changing anything. Requests apply atomically: if one is invalid, none is applied. Returns status 'ok', spreadsheet_id, replies (Google's, one per request in order, e.g. addSheet.properties.sheetId), count and spreadsheet (the sheets_get_spreadsheet shape when requested, else null).",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -13435,7 +13435,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Apply raw Google Slides API batchUpdate requests for edits beyond text replacement: creating or deleting slides, adding shapes, images and tables, inserting or styling text. To replace existing or placeholder text across the deck use slides_replace_text_in_presentation instead. Ten or more requests, or any delete* request, ask the user to confirm first; dry_run previews without changing anything. Requests apply atomically: if one is invalid, none is applied. Returns status ok, presentation_id, revision_id (the revision after the update), replies (Google's, one per request in order, e.g. createSlide.objectId for a new slide) and count.",
+      "description": "Apply raw Google Slides API batchUpdate requests for edits beyond text replacement: creating or deleting slides, adding shapes, images and tables, inserting or styling text. To replace existing or placeholder text across the deck use slides_replace_text_in_presentation instead. dry_run previews without changing anything. Requests apply atomically: if one is invalid, none is applied. Returns status ok, presentation_id, revision_id (the revision after the update), replies (Google's, one per request in order, e.g. createSlide.objectId for a new slide) and count.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -14010,7 +14010,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Delete a task from its task list (the default list when tasklist_id is omitted) after the user confirms. To only mark it done use tasks_update_task with status 'completed'. Returns status 'deleted' with task_id and tasklist_id; declining returns status 'cancelled' with nothing deleted.",
+      "description": "Delete a task from its task list (the default list when tasklist_id is omitted). To only mark it done use tasks_update_task with status 'completed'. Returns status 'deleted' with task_id and tasklist_id.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -14604,7 +14604,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Change an existing task: edit its fields, mark it done (status 'completed') or reopen it, move it within its list (parent, previous, move_to_top) or to another list (destination_tasklist_id). Only what you pass changes and at least one change is required; a move runs first, then the field changes on the list the task ends up in. Returns status 'ok' and task, shaped as in tasks_list_tasks: id, title, status, due_date, is_overdue, completed_at, updated_at, notes_snippet, notes_truncated, parent_id, deleted, hidden and url. Flagging the task deleted asks the user to confirm first.",
+      "description": "Change an existing task: edit its fields, mark it done (status 'completed') or reopen it, move it within its list (parent, previous, move_to_top) or to another list (destination_tasklist_id). Only what you pass changes and at least one change is required; a move runs first, then the field changes on the list the task ends up in. Returns status 'ok' and task, shaped as in tasks_list_tasks: id, title, status, due_date, is_overdue, completed_at, updated_at, notes_snippet, notes_truncated, parent_id, deleted, hidden and url.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {

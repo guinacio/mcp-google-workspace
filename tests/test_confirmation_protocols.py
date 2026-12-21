@@ -138,7 +138,7 @@ def _baseline(
     try:
         anyio.run(_plain_call, server, tool, arguments)
     finally:
-        monkeypatch.delenv("MCP_CONSENT")
+        monkeypatch.setenv("MCP_CONSENT", "required")
     done = mutations(calls)
     calls.clear()
     assert done, f"{tool} executed no mutation even without consent: the case does not exercise it"

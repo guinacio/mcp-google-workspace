@@ -7,6 +7,51 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ## Unreleased
 
+### Changed
+
+- **Fewer questions by default.** `MCP_CONSENT` has a new default, `essential`:
+  the server asks before a call reaches other people, opens access, or destroys
+  something for good, and no longer before recoverable changes: changing or
+  trashing 10 or more messages, deleting a draft, task, filter or forwarding
+  address, removing access to a file or Keep note, raw Docs, Sheets and Slides
+  batch updates, raw Forms batch updates without a delete, removing event
+  attachments, and event changes that email no guests. Set
+  `MCP_CONSENT=required` for the previous behavior. A deployment that already
+  sets `MCP_CONSENT` is unaffected. Tool descriptions say what asks by default;
+  `destructiveHint` is unchanged. The `.mcpb` has the setting as "When To Ask
+  First".
+- **The `.mcpb` shows 12 settings instead of 22.** Model IDs, timeouts, retries,
+  log level, OAuth port and browser launch are no longer in the host UI. A value
+  changed there returns to its default; the environment variables still work
+  outside the bundle.
+- **`connect_google_workspace` may run for 10 minutes**
+  (`MCP_EXPENSIVE_DEADLINE_SECONDS`). The 120-second tool deadline used to end
+  the call while it was still waiting up to 180 seconds for the browser sign-in.
+
+### Added
+
+- **A default home for local installs.** Local stdio reads the OAuth client from
+  `.mcp-google-workspace` in the home folder and keeps encrypted sign-ins there
+  when `MCP_CREDENTIALS_DIR` and `MCP_USER_TOKEN_DIR` are not set. Google's
+  download name, `client_secret_*.json`, is accepted there and in
+  `MCP_CREDENTIALS_DIR`.
+- **Setup steps in the error.** Without an OAuth client file, tools fail with
+  `setup_required` (was `not_found`) and the steps to create one, so the
+  assistant can walk the user through it.
+
+### Fixed
+
+- Local stdio without `MCP_USER_TOKEN_DIR` or `MCP_CREDENTIALS_DIR`, as in the
+  README's own examples, failed every tool call.
+- The Claude Code plugin started `uv` in the user's project instead of its own
+  folder, and its version stayed at 1.0.0, so updates were not offered.
+
+### Security
+
+- Dashboard UI: DOMPurify 3.5.2, plus patched Vite and cross-spawn (build-time
+  only), for the advisories `npm audit` reports. E-mail HTML that DOMPurify
+  cannot parse shows as an empty body.
+
 ## 2.2.0 — 2026-11-27
 
 A minor release: the confirmation asked before an e-mail is sent now shows the

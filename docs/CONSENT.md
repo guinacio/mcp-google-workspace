@@ -15,12 +15,26 @@ applied) into one of three classes:
 | --- | --- | --- |
 | `read` | Changes nothing. | No |
 | `write` | A reversible change: a draft, a label, a document edit, a move to Trash, fewer than 10 items. | No |
-| `consequential` | Sends mail, replies, drafts, invitations or Chat messages; shares or unshares; deletes permanently; changes forwarding, a filter that forwards or trashes, or turns the auto-reply on; disconnects the account; changes 10 or more items in one call (`BULK_THRESHOLD`). | Yes |
+| `consequential` | Sends mail, replies, drafts, invitations or Chat messages; shares or unshares; deletes permanently; changes forwarding, a filter that forwards or trashes, or turns the auto-reply on; disconnects the account; changes 10 or more items in one call (`BULK_THRESHOLD`). | By mode, below |
+
+`MCP_CONSENT` decides which consequential calls ask:
+
+- `essential` (default) asks when the call reaches other people, opens access,
+  or destroys what cannot be recovered. A recoverable change runs like any
+  other write: Trash keeps mail for 30 days, Docs, Sheets and Slides keep
+  version history, and a label or a removed permission can be put back.
+  A draft can already be overwritten without a question, so deleting one does
+  not ask either.
+- `required` asks about every consequential call.
+- `preview_only` and `off` are described under "How consent is collected".
+
+Every consequential tool keeps `destructiveHint: true` in every mode, so a
+host can still prompt for a call the server does not ask about.
 
 Arguments that change what happens decide the class: `mode: permanent`,
 `delete_mode: permanent`, `send_updates` that emails guests, a guest list, the
 number of distinct message IDs, the kinds of raw batch requests. No argument
-can skip consent for a call that is consequential.
+can skip a question the active mode asks.
 
 ## The table
 
@@ -28,59 +42,60 @@ Rows of `CONSENT_TABLE` that can be consequential; every other tool is `read`
 or `write`. The first matching condition of a tool selects the action name
 the user sees and the continuation binds.
 
-| Tool | Consequential when | Action | Tier |
-| --- | --- | --- | --- |
-| `calendar_create_event` | attendees not empty | `create_event` | core |
-| `calendar_delete_event` | always | `delete_event` | core |
-| `calendar_set_event_attachments` | remove not empty | `remove_event_attachment` | core |
-| `calendar_set_event_attachments` | send_updates 'all' or 'externalOnly' | `update_event_attachments` | core |
-| `calendar_update_event` | attendees or recurrence given, or send_updates 'all' or 'externalOnly' | `update_event` | core |
-| `chat_create_message` | always | `create_message` | optional |
-| `chat_delete_message` | always | `delete_message` | optional |
-| `chat_post_message_simple` | always | `post_message_simple` | optional |
-| `chat_reply_to_message` | always | `reply_to_message` | optional |
-| `disconnect_google_workspace` | always | `disconnect` | core |
-| `docs_batch_update_document` | 10 or more requests, or any delete* request | `batch_update_document` | extended |
-| `drive_delete_file` | delete_mode 'permanent' | `delete_file` | core |
-| `drive_share_file` | permission_id given | `update_permission` | core |
-| `drive_share_file` | always (a new grant, any type) | `create_permission` | core |
-| `drive_unshare_file` | always | `delete_permission` | core |
-| `forms_batch_update_form` | 10 or more requests, or any delete* request | `batch_update_form` | extended |
-| `gmail_delete` | mode 'permanent' with thread_id | `delete_thread` | core |
-| `gmail_delete` | mode 'permanent' with one message | `delete_email` | core |
-| `gmail_delete` | mode 'permanent' with several messages | `batch_delete` | core |
-| `gmail_delete` | mode 'trash' with 10 or more distinct message_ids | `batch_trash` | core |
-| `gmail_delete_draft` | always | `delete_draft` | core |
-| `gmail_manage_filters` | action 'delete' | `delete_filter` | extended |
-| `gmail_manage_filters` | action 'create' with filter_action.forward or a TRASH label | `create_filter` | extended |
-| `gmail_manage_forwarding` | action 'create' | `create_forwarding_address` | extended |
-| `gmail_manage_forwarding` | action 'delete' | `delete_forwarding_address` | extended |
-| `gmail_manage_labels` | action 'delete' | `delete_label` | core |
-| `gmail_manage_vacation` | action 'update' with enable_auto_reply true | `update_vacation` | extended |
-| `gmail_modify_messages` | 10 or more distinct message_ids | `modify_messages` | core |
-| `gmail_reply` | reply_all true | `reply_all_email` | core |
-| `gmail_reply` | always (reply_all false) | `reply_email` | core |
-| `gmail_send_draft` | always | `send_draft` | core |
-| `gmail_send_email` | always | `send_email` | core |
-| `keep_append_note_content` | apply_via_replacement and delete_original_on_apply true | `delete_note` | optional |
-| `keep_create_note` | collaborator_emails not empty | `create_note` | optional |
-| `keep_delete_note` | always | `delete_note` | optional |
-| `keep_patch_note_checklist` | apply_via_replacement and delete_original_on_apply true | `delete_note` | optional |
-| `keep_share_note` | always | `share_note` | optional |
-| `keep_unshare_note` | always | `unshare_note` | optional |
-| `meet_end_active_conference` | always | `end_active_conference` | optional |
-| `meet_update_space` | config.accessType 'OPEN' | `update_space` | optional |
-| `people_delete_contact` | always | `delete_contact` | core |
-| `sheets_batch_update_spreadsheet` | 10 or more requests, or any delete* request | `batch_update_spreadsheet` | extended |
-| `slides_batch_update_presentation` | 10 or more requests, or any delete* request | `batch_update_presentation` | extended |
-| `tasks_delete_task` | always | `delete_task` | core |
-| `tasks_update_task` | deleted true | `delete_task` | core |
+| Tool | Consequential when | Action | Asks in `essential` | Tier |
+| --- | --- | --- | --- | --- |
+| `calendar_create_event` | attendees not empty | `create_event` | When guests are emailed | core |
+| `calendar_delete_event` | always | `delete_event` | When guests are emailed | core |
+| `calendar_set_event_attachments` | remove not empty | `remove_event_attachment` | No | core |
+| `calendar_set_event_attachments` | send_updates 'all' or 'externalOnly' | `update_event_attachments` | Yes | core |
+| `calendar_update_event` | attendees or recurrence given, or send_updates 'all' or 'externalOnly' | `update_event` | When guests are emailed | core |
+| `chat_create_message` | always | `create_message` | Yes | optional |
+| `chat_delete_message` | always | `delete_message` | Yes | optional |
+| `chat_post_message_simple` | always | `post_message_simple` | Yes | optional |
+| `chat_reply_to_message` | always | `reply_to_message` | Yes | optional |
+| `disconnect_google_workspace` | always | `disconnect` | Yes | core |
+| `docs_batch_update_document` | 10 or more requests, or any delete* request | `batch_update_document` | No | extended |
+| `drive_delete_file` | delete_mode 'permanent' | `delete_file` | Yes | core |
+| `drive_share_file` | permission_id given | `update_permission` | Yes | core |
+| `drive_share_file` | always (a new grant, any type) | `create_permission` | Yes | core |
+| `drive_unshare_file` | always | `delete_permission` | No | core |
+| `forms_batch_update_form` | 10 or more requests, or any delete* request | `batch_update_form` | With a delete* request | extended |
+| `gmail_delete` | mode 'permanent' with thread_id | `delete_thread` | Yes | core |
+| `gmail_delete` | mode 'permanent' with one message | `delete_email` | Yes | core |
+| `gmail_delete` | mode 'permanent' with several messages | `batch_delete` | Yes | core |
+| `gmail_delete` | mode 'trash' with 10 or more distinct message_ids | `batch_trash` | No | core |
+| `gmail_delete_draft` | always | `delete_draft` | No | core |
+| `gmail_manage_filters` | action 'delete' | `delete_filter` | No | extended |
+| `gmail_manage_filters` | action 'create' with filter_action.forward or a TRASH label | `create_filter` | Yes | extended |
+| `gmail_manage_forwarding` | action 'create' | `create_forwarding_address` | Yes | extended |
+| `gmail_manage_forwarding` | action 'delete' | `delete_forwarding_address` | No | extended |
+| `gmail_manage_labels` | action 'delete' | `delete_label` | Yes | core |
+| `gmail_manage_vacation` | action 'update' with enable_auto_reply true | `update_vacation` | Yes | extended |
+| `gmail_modify_messages` | 10 or more distinct message_ids | `modify_messages` | No | core |
+| `gmail_reply` | reply_all true | `reply_all_email` | Yes | core |
+| `gmail_reply` | always (reply_all false) | `reply_email` | Yes | core |
+| `gmail_send_draft` | always | `send_draft` | Yes | core |
+| `gmail_send_email` | always | `send_email` | Yes | core |
+| `keep_append_note_content` | apply_via_replacement and delete_original_on_apply true | `delete_note` | Yes | optional |
+| `keep_create_note` | collaborator_emails not empty | `create_note` | Yes | optional |
+| `keep_delete_note` | always | `delete_note` | Yes | optional |
+| `keep_patch_note_checklist` | apply_via_replacement and delete_original_on_apply true | `delete_note` | Yes | optional |
+| `keep_share_note` | always | `share_note` | Yes | optional |
+| `keep_unshare_note` | always | `unshare_note` | No | optional |
+| `meet_end_active_conference` | always | `end_active_conference` | Yes | optional |
+| `meet_update_space` | config.accessType 'OPEN' | `update_space` | Yes | optional |
+| `people_delete_contact` | always | `delete_contact` | Yes | core |
+| `sheets_batch_update_spreadsheet` | 10 or more requests, or any delete* request | `batch_update_spreadsheet` | No | extended |
+| `slides_batch_update_presentation` | 10 or more requests, or any delete* request | `batch_update_presentation` | No | extended |
+| `tasks_delete_task` | always | `delete_task` | No | core |
+| `tasks_update_task` | deleted true | `delete_task` | No | core |
 
 ## How consent is collected
 
-`MCP_CONSENT` (default `required`) selects the policy.
+For a call the active mode asks about (`essential`, the default, and `required`
+differ only in which calls those are):
 
-| Client | `required` | `preview_only` | `off` |
+| Client | `essential`, `required` | `preview_only` | `off` |
 | --- | --- | --- | --- |
 | Declared elicitation, MCP 2026-07-28 | The call returns `input_required` with the preview; the answering retry runs it once. | `confirmation_required` + prepare step | Runs |
 | Declared elicitation, handshake era | `ctx.elicit` with the preview. | `confirmation_required` + prepare step | Runs |

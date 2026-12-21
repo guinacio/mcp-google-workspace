@@ -37,6 +37,9 @@ from mcp_google_workspace.common.production import (
 )
 from mcp_google_workspace.server import workspace_mcp
 
+# These tests exercise the consent machinery on every row of the table.
+pytestmark = pytest.mark.usefixtures("ask_about_everything")
+
 
 def test_encryption_keyring_reads_old_ciphertext_and_rotates() -> None:
     old_key = Fernet.generate_key().decode()

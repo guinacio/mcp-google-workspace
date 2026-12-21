@@ -65,29 +65,19 @@
         "ENABLE_KEEP": "${user_config.enable_keep}",
         "ENABLE_MEET": "${user_config.enable_meet}",
         "GEMINI_API_KEY": "${user_config.gemini_api_key}",
-        "GEMINI_IMAGE_GENERATE_MODEL": "${user_config.gemini_image_generate_model}",
-        "GEMINI_IMAGE_EDIT_MODEL": "${user_config.gemini_image_edit_model}",
-        "GEMINI_VIDEO_UNDERSTANDING_MODEL": "${user_config.gemini_video_understanding_model}",
-        "GEMINI_AUDIO_UNDERSTANDING_MODEL": "${user_config.gemini_audio_understanding_model}",
-        "GEMINI_REASONING_MODEL": "${user_config.gemini_reasoning_model}",
         "GEMINI_OUTPUT_DIR": "${user_config.gemini_output_dir}",
-        "GEMINI_TIMEOUT_SECONDS": "${user_config.gemini_timeout_seconds}",
-        "MCP_GOOGLE_HTTP_TIMEOUT_SECONDS": "${user_config.http_timeout_seconds}",
-        "MCP_GOOGLE_HTTP_RETRIES": "${user_config.http_retries}",
-        "MCP_GOOGLE_LOG_LEVEL": "${user_config.log_level}",
-        "MCP_GOOGLE_OAUTH_PORT": "${user_config.oauth_port}",
-        "MCP_GOOGLE_OAUTH_OPEN_BROWSER": "${user_config.oauth_open_browser}",
         "FASTMCP_CHECK_FOR_UPDATES": "off",
         "MCP_CLIENT_MODEL": "claude",
-        "PREFAB_BUNDLED_RENDERER": "1"
+        "PREFAB_BUNDLED_RENDERER": "1",
+        "MCP_CONSENT": "${user_config.consent}"
       }
     }
   },
   "user_config": {
     "credentials_dir": {
       "type": "directory",
-      "title": "Credentials Directory",
-      "description": "Directory containing the server-owned Google OAuth client credentials.json.",
+      "title": "Google OAuth Client Folder",
+      "description": "Folder holding the OAuth client JSON you downloaded from Google Cloud (no need to rename it). Leave empty to use .mcp-google-workspace in your home folder.",
       "required": false
     },
     "user_token_dir": {
@@ -108,6 +98,13 @@
       "title": "Tool Tier",
       "description": "core (default) publishes the everyday tools; extended adds the raw batch-update tools, Gmail filters, forwarding and vacation, shared-drive visibility and diagnostics; complete also mounts every optional integration that is not switched off below.",
       "default": "core",
+      "required": false
+    },
+    "consent": {
+      "type": "string",
+      "title": "When To Ask First",
+      "description": "essential (default) asks before email or invitations go out, files are shared, or something is permanently deleted; required also asks about bulk edits and other recoverable changes; off never asks.",
+      "default": "essential",
       "required": false
     },
     "enable_apps_dashboard": {
@@ -135,49 +132,11 @@
       "required": false,
       "sensitive": true
     },
-    "gemini_image_generate_model": {
-      "type": "string",
-      "title": "Gemini Image Generate Model",
-      "description": "Default Gemini model for image generation tools.",
-      "default": "gemini-3.1-flash-image"
-    },
-    "gemini_image_edit_model": {
-      "type": "string",
-      "title": "Gemini Image Edit Model",
-      "description": "Default Gemini model for image editing tools.",
-      "default": "gemini-3.1-flash-image"
-    },
-    "gemini_video_understanding_model": {
-      "type": "string",
-      "title": "Gemini Video Understanding Model",
-      "description": "Default Gemini model for video understanding tools.",
-      "default": "gemini-3-flash-preview"
-    },
-    "gemini_audio_understanding_model": {
-      "type": "string",
-      "title": "Gemini Audio Understanding Model",
-      "description": "Default Gemini model for audio understanding tools.",
-      "default": "gemini-3-flash-preview"
-    },
-    "gemini_reasoning_model": {
-      "type": "string",
-      "title": "Gemini Reasoning Model",
-      "description": "Higher-reasoning Gemini model allowed for advanced audio or video analysis overrides.",
-      "default": "gemini-3.1-pro-preview"
-    },
     "gemini_output_dir": {
       "type": "string",
       "title": "Gemini Output Directory",
       "description": "Directory where Gemini-generated image files are written locally.",
       "default": "tmp/gemini"
-    },
-    "gemini_timeout_seconds": {
-      "type": "number",
-      "title": "Gemini Timeout (Seconds)",
-      "description": "Maximum time allowed for a single Gemini API request.",
-      "default": 180,
-      "min": 5,
-      "max": 600
     },
     "enable_keep": {
       "type": "boolean",
@@ -190,43 +149,6 @@
       "title": "Enable Google Meet",
       "description": "Mount Meet tools and request Meet OAuth scopes.",
       "default": false
-    },
-    "http_timeout_seconds": {
-      "type": "number",
-      "title": "HTTP Timeout (Seconds)",
-      "description": "Maximum time allowed for a single Google API request.",
-      "default": 120,
-      "min": 5,
-      "max": 600
-    },
-    "http_retries": {
-      "type": "number",
-      "title": "HTTP Retries",
-      "description": "Retry count used when Google API requests fail transiently.",
-      "default": 2,
-      "min": 0,
-      "max": 10
-    },
-    "log_level": {
-      "type": "string",
-      "title": "Log Level",
-      "description": "Python log level for stderr logs. Use DEBUG, INFO, WARNING, ERROR, or CRITICAL.",
-      "default": "INFO",
-      "required": false
-    },
-    "oauth_port": {
-      "type": "number",
-      "title": "OAuth Callback Port",
-      "description": "Port for the local OAuth callback server. Use 0 to pick a free port automatically.",
-      "default": 0,
-      "min": 0,
-      "max": 65535
-    },
-    "oauth_open_browser": {
-      "type": "boolean",
-      "title": "Open Browser For OAuth",
-      "description": "Open the system browser automatically during the OAuth consent flow.",
-      "default": true
     }
   },
   "icon": "icon.png",

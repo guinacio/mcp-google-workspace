@@ -32,6 +32,9 @@ from mcp_google_workspace.common.errors import RecoverableToolError
 from mcp_google_workspace.gmail.label_resolver import LabelResolver
 from mcp_google_workspace.gmail.server import gmail_mcp
 
+# These tests exercise the consent machinery on every row of the table.
+pytestmark = pytest.mark.usefixtures("ask_about_everything")
+
 _LABELS = [
     {"id": "INBOX", "name": "INBOX", "type": "system"},
     {"id": "STARRED", "name": "STARRED", "type": "system"},

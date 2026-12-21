@@ -20,8 +20,13 @@ from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
 from googleapiclient.http import HttpRequest
 
-from ..runtime import RuntimeSettings, get_runtime_settings
-from ..runtime import get_token_storage_settings
+from ..runtime import (
+    RuntimeSettings,
+    get_runtime_settings,
+    get_token_storage_settings,
+    is_local_runtime,
+    local_home_dir,
+)
 from ..tool_tiers import optional_namespaces_default_on
 from .identity import Principal, current_principal
 from .token_store import (
@@ -248,26 +253,73 @@ def get_google_scopes(capabilities: list[str] | None = None) -> list[str]:
     return sorted(set(scopes))
 
 
+def _downloaded_client_file(directory: Path) -> Path | None:
+    """The OAuth client under Google's download name, ``client_secret_<client id>.json``.
+
+    Used only when there is exactly one, and only in folders dedicated to this
+    server (never the working directory).
+    """
+    downloads = sorted(directory.glob("client_secret*.json"))
+    return downloads[0] if len(downloads) == 1 else None
+
+
 def resolve_client_credentials_path() -> Path:
     """Locate the server-owned Google OAuth client configuration, never a user token."""
+    package_dir = Path(__file__).resolve().parent.parent.parent / "credentials"
     env_dir = os.environ.get("MCP_CREDENTIALS_DIR")
-    if env_dir:
-        directory = Path(env_dir)
+    configured = [Path(env_dir)] if env_dir else []
+    home = [local_home_dir()] if is_local_runtime() else []
+    for directory in (*configured, package_dir, Path.cwd(), *home):
         credentials = directory / "credentials.json"
         if credentials.exists():
             return credentials
+    for directory in (*configured, *home):
+        downloaded = _downloaded_client_file(directory)
+        if downloaded is not None:
+            return downloaded
+    return (local_home_dir() if is_local_runtime() else package_dir) / "credentials.json"
 
-    src_dir = Path(__file__).resolve().parent.parent.parent
-    package_credentials = src_dir / "credentials" / "credentials.json"
-    if package_credentials.exists():
-        return package_credentials
 
-    cwd = Path.cwd()
-    credentials = cwd / "credentials.json"
-    if credentials.exists():
-        return credentials
+#: Google Cloud API IDs behind the core services, for the setup instructions.
+_CORE_API_IDS = (
+    "gmail", "calendar-json", "drive", "sheets", "docs", "tasks", "people", "forms", "slides",
+)
 
-    return cwd / "src" / "credentials" / "credentials.json"
+
+class GoogleClientNotConfigured(FileNotFoundError):
+    """No Google OAuth client file: the one setup step only the user can do."""
+
+    error_code = "setup_required"
+    retryable = False
+
+    def __init__(self) -> None:
+        if is_remote_oauth_mode():
+            message = "Google OAuth client credentials.json not found. Configure MCP_CREDENTIALS_DIR on the server."
+            action: dict[str, Any] = {"action": "configure_google_oauth_client"}
+        else:
+            folder = Path(os.environ.get("MCP_CREDENTIALS_DIR") or local_home_dir())
+            message = (
+                "Google is not set up yet: no OAuth client file (credentials.json) was found. The user needs to "
+                f"create one in Google Cloud and save it in {folder}. Show them the steps in required_action, then "
+                "call connect_google_workspace."
+            )
+            action = {
+                "action": "ask_user_to_create_google_oauth_client",
+                "steps": [
+                    "Enable the APIs: gcloud services enable "
+                    + " ".join(f"{api}.googleapis.com" for api in _CORE_API_IDS)
+                    + " (or one at a time at https://console.cloud.google.com/apis/library).",
+                    "Set up the consent screen at https://console.cloud.google.com/auth/overview. For an External "
+                    "audience, add your address as a test user, or publish the app so the sign-in does not "
+                    "expire every 7 days.",
+                    "Create a client of type Desktop app, marked as used by an AI-powered agent, at "
+                    "https://console.cloud.google.com/auth/clients and download its JSON.",
+                    f"Save the downloaded file in {folder}; it does not need to be renamed.",
+                ],
+                "then": {"tool": "connect_google_workspace", "arguments": {}},
+            }
+        super().__init__(message)
+        self.required_action = action
 
 
 def get_token_store() -> TokenStore:
@@ -323,9 +375,7 @@ def _get_credentials_unlocked(required_scopes: list[str] | None = None) -> Crede
         else get_google_scopes()
     )
     if not credentials_path.exists():
-        raise FileNotFoundError(
-            "Google OAuth client credentials.json not found. Set MCP_CREDENTIALS_DIR or place it in the project root."
-        )
+        raise GoogleClientNotConfigured()
 
     token_json = get_token_store().load_credentials_json(principal)
     if token_json is None:

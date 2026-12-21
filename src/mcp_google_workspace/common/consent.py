@@ -14,10 +14,13 @@ arguments, into one of three risk classes:
     auto-reply; disconnects the account; or changes ``BULK_THRESHOLD`` or
     more items in one call.
 
-A consequential call runs only after consent, whatever its arguments say: no
-tool argument can skip it. The confirmation guard around every async tool
-body (``common/confirmation.py``) calls :func:`enforce_consent` before the
-body runs, on every execution path (direct call, the ``call_tool`` search
+``MCP_CONSENT`` decides which consequential calls ask. The default,
+``essential``, asks only when a call reaches other people, opens access, or
+destroys what cannot be recovered; a recoverable change (labels, Trash, a
+document with version history, removing access) runs like any other write. No
+tool argument can skip a question the active mode asks. The confirmation guard
+around every async tool body (``common/confirmation.py``) calls
+:func:`enforce_consent` before the body runs, on every execution path (direct call, the ``call_tool`` search
 proxy, ``commit_workspace_action``, background tasks). Consent comes from:
 
 1. **Elicitation**, when the client declared the capability: the user sees
@@ -31,9 +34,9 @@ proxy, ``commit_workspace_action``, background tasks). Consent comes from:
    ``commit_workspace_action`` is the human gate. A client that can elicit is
    still asked when it commits, so the preview is never the only check for it.
 
-``MCP_CONSENT`` selects the policy: ``required`` (default, as above),
-``preview_only`` (never elicit; every consequential call goes through
-prepare/commit) or ``off`` (consequential calls run directly; logged as a
+The other modes: ``required`` asks about every consequential call,
+``preview_only`` never elicits and sends every consequential call through
+prepare/commit, and ``off`` (consequential calls run directly; logged as a
 warning at startup).
 
 The same table derives each tool's ``readOnlyHint``, ``destructiveHint`` and
@@ -62,12 +65,13 @@ if TYPE_CHECKING:  # pragma: no cover
 LOGGER = logging.getLogger("mcp_google_workspace.consent")
 
 RiskClass = Literal["read", "write", "consequential"]
-ConsentMode = Literal["required", "preview_only", "off"]
+ConsentMode = Literal["essential", "required", "preview_only", "off"]
 Arguments = Mapping[str, Any]
 Renderer = Callable[[Arguments, str | None], Awaitable[str]]
 
 CONSENT_ENV: Final[str] = "MCP_CONSENT"
-CONSENT_MODES: Final[tuple[ConsentMode, ...]] = ("required", "preview_only", "off")
+CONSENT_MODES: Final[tuple[ConsentMode, ...]] = ("essential", "required", "preview_only", "off")
+DEFAULT_CONSENT_MODE: Final[ConsentMode] = "essential"
 RECIPIENT_WARNING_ENV: Final[str] = "MCP_EMAIL_PREPARE_RECIPIENTS"
 
 #: Items changed in one call at or above which a reversible bulk change is
@@ -85,9 +89,9 @@ _BODY_INDENT = "  "
 
 
 def consent_mode(environ: Mapping[str, str] | None = None) -> ConsentMode:
-    """The active consent policy from ``MCP_CONSENT`` (default ``required``)."""
+    """The active consent policy from ``MCP_CONSENT`` (default ``essential``)."""
     env = os.environ if environ is None else environ
-    value = env.get(CONSENT_ENV, "required").strip().lower() or "required"
+    value = env.get(CONSENT_ENV, "").strip().lower() or DEFAULT_CONSENT_MODE
     if value not in CONSENT_MODES:
         raise ValueError(f"{CONSENT_ENV} must be one of {', '.join(CONSENT_MODES)}; got {value!r}.")
     return cast(ConsentMode, value)
@@ -124,6 +128,10 @@ def _always(_arguments: Arguments) -> bool:
     return True
 
 
+def _never(_arguments: Arguments) -> bool:
+    return False
+
+
 @dataclass(frozen=True)
 class Trigger:
     """One condition under which a call of a tool is consequential."""
@@ -135,6 +143,10 @@ class Trigger:
     condition: str
     #: Ask with an explicit ``confirm`` checkbox instead of a yes/no value.
     explicit_confirm: bool = False
+    #: Whether the call is also asked about in the default ``essential`` mode:
+    #: it reaches other people, opens access, or destroys what cannot be
+    #: recovered. ``_never`` marks everyday changes only ``required`` asks about.
+    essential: Callable[[Arguments], bool] = _always
 
 
 @dataclass(frozen=True)
@@ -155,8 +167,18 @@ class ToolPolicy:
     destructive: bool | None = None
 
     def trigger_for(self, arguments: Arguments) -> Trigger | None:
+        """The first condition the call meets, whatever the consent mode."""
         for trigger in self.triggers:
             if trigger.when(arguments):
+                return trigger
+        return None
+
+    def asking_trigger(self, arguments: Arguments, mode: ConsentMode) -> Trigger | None:
+        """The condition ``mode`` asks the user about, or ``None`` to run the call."""
+        if mode == "off":
+            return None
+        for trigger in self.triggers:
+            if trigger.when(arguments) and (mode != "essential" or trigger.essential(arguments)):
                 return trigger
         return None
 
@@ -224,11 +246,13 @@ def _raw_batch_is_consequential(arguments: Arguments) -> bool:
     requests = arguments.get("requests")
     if not isinstance(requests, list):
         return False
-    if len(requests) >= BULK_THRESHOLD:
-        return True
+    return len(requests) >= BULK_THRESHOLD or _raw_batch_deletes(arguments)
+
+
+def _raw_batch_deletes(arguments: Arguments) -> bool:
     return any(
         str(kind).startswith("delete")
-        for request in requests
+        for request in arguments.get("requests") or []
         if isinstance(request, Mapping)
         for kind in request
     )
@@ -736,11 +760,14 @@ def _write(*, idempotent: bool = False) -> ToolPolicy:
     return ToolPolicy("write", idempotent=idempotent)
 
 
-def _always_ask(action: str, preview: Renderer, *, idempotent: bool, explicit: bool = False) -> ToolPolicy:
+def _always_ask(
+    action: str, preview: Renderer, *, idempotent: bool, explicit: bool = False,
+    essential: Callable[[Arguments], bool] = _always,
+) -> ToolPolicy:
     return ToolPolicy(
         "write",
         idempotent=idempotent,
-        triggers=(Trigger(action, _always, "always", explicit_confirm=explicit),),
+        triggers=(Trigger(action, _always, "always", explicit_confirm=explicit, essential=essential),),
         preview=preview,
     )
 
@@ -787,14 +814,14 @@ CONSENT_TABLE: Final[dict[str, ToolPolicy]] = {
                 "mode 'permanent' with one message",
             ),
             Trigger("batch_delete", lambda a: _is(a, "mode", "permanent"), "mode 'permanent' with several messages"),
-            Trigger("batch_trash", _bulk_messages, f"mode 'trash' with {BULK_THRESHOLD} or more distinct message_ids"),
+            Trigger("batch_trash", _bulk_messages, f"mode 'trash' with {BULK_THRESHOLD} or more distinct message_ids", essential=_never),
         ),
         preview=_gmail_delete_preview,
         dry_run=True,
         dry_run_fields=_message_counts,
     ),
     "gmail_delete_draft": _always_ask(
-        "delete_draft", _static("Permanently delete Gmail draft {draft_id}? It does not go to Trash."), idempotent=True
+        "delete_draft", _static("Permanently delete Gmail draft {draft_id}? It does not go to Trash."), idempotent=True, essential=_never
     ),
     "gmail_download_attachment": _write(),
     "gmail_get_mail_digest": READ,
@@ -805,7 +832,7 @@ CONSENT_TABLE: Final[dict[str, ToolPolicy]] = {
         "write",
         idempotent=False,
         triggers=(
-            Trigger("delete_filter", lambda a: _is(a, "action", "delete"), "action 'delete'"),
+            Trigger("delete_filter", lambda a: _is(a, "action", "delete"), "action 'delete'", essential=_never),
             Trigger(
                 "create_filter",
                 _filter_forwards_or_trashes,
@@ -819,7 +846,7 @@ CONSENT_TABLE: Final[dict[str, ToolPolicy]] = {
         idempotent=False,
         triggers=(
             Trigger("create_forwarding_address", lambda a: _is(a, "action", "create"), "action 'create'"),
-            Trigger("delete_forwarding_address", lambda a: _is(a, "action", "delete"), "action 'delete'"),
+            Trigger("delete_forwarding_address", lambda a: _is(a, "action", "delete"), "action 'delete'", essential=_never),
         ),
         preview=_manage_forwarding_preview,
     ),
@@ -845,7 +872,7 @@ CONSENT_TABLE: Final[dict[str, ToolPolicy]] = {
         "write",
         idempotent=True,
         triggers=(
-            Trigger("modify_messages", _bulk_messages, f"{BULK_THRESHOLD} or more distinct message_ids"),
+            Trigger("modify_messages", _bulk_messages, f"{BULK_THRESHOLD} or more distinct message_ids", essential=_never),
         ),
         preview=_gmail_modify_preview,
         dry_run=True,
@@ -869,10 +896,10 @@ CONSENT_TABLE: Final[dict[str, ToolPolicy]] = {
     "calendar_create_event": ToolPolicy(
         "write",
         idempotent=False,
-        triggers=(Trigger("create_event", lambda a: bool(_guests(a)), "attendees not empty"),),
+        triggers=(Trigger("create_event", lambda a: bool(_guests(a)), "attendees not empty", essential=_notifies),),
         preview=_create_event_preview,
     ),
-    "calendar_delete_event": _always_ask("delete_event", _delete_event_preview, idempotent=True),
+    "calendar_delete_event": _always_ask("delete_event", _delete_event_preview, idempotent=True, essential=_notifies),
     "calendar_find_free_time": READ,
     "calendar_get_calendar_context": READ,
     "calendar_get_calendar_digest": READ,
@@ -883,7 +910,7 @@ CONSENT_TABLE: Final[dict[str, ToolPolicy]] = {
         "write",
         idempotent=True,
         triggers=(
-            Trigger("remove_event_attachment", lambda a: bool(a.get("remove")), "remove not empty"),
+            Trigger("remove_event_attachment", lambda a: bool(a.get("remove")), "remove not empty", essential=_never),
             Trigger("update_event_attachments", _notifies, "send_updates 'all' or 'externalOnly'"),
         ),
         preview=_event_attachments_preview,
@@ -896,6 +923,7 @@ CONSENT_TABLE: Final[dict[str, ToolPolicy]] = {
                 "update_event",
                 lambda a: a.get("attendees") is not None or a.get("recurrence") is not None or _notifies(a),
                 "attendees or recurrence given, or send_updates 'all' or 'externalOnly'",
+                essential=_notifies,
             ),
         ),
         preview=_update_event_preview,
@@ -926,7 +954,7 @@ CONSENT_TABLE: Final[dict[str, ToolPolicy]] = {
         preview=_share_file_preview,
     ),
     "drive_unshare_file": _always_ask(
-        "delete_permission", _static("Remove permission {permission_id} from Drive file {file_id}?"), idempotent=True
+        "delete_permission", _static("Remove permission {permission_id} from Drive file {file_id}?"), idempotent=True, essential=_never
     ),
     "drive_update_drive": _write(idempotent=True),
     "drive_update_file_metadata": _write(idempotent=True),
@@ -936,7 +964,7 @@ CONSENT_TABLE: Final[dict[str, ToolPolicy]] = {
     "docs_batch_update_document": ToolPolicy(
         "write",
         idempotent=False,
-        triggers=(Trigger("batch_update_document", _raw_batch_is_consequential, _BATCH_TRIGGER_TEXT),),
+        triggers=(Trigger("batch_update_document", _raw_batch_is_consequential, _BATCH_TRIGGER_TEXT, essential=_never),),
         preview=_batch_preview("Docs", "document_id"),
         dry_run=True,
     ),
@@ -946,7 +974,7 @@ CONSENT_TABLE: Final[dict[str, ToolPolicy]] = {
     "forms_batch_update_form": ToolPolicy(
         "write",
         idempotent=False,
-        triggers=(Trigger("batch_update_form", _raw_batch_is_consequential, _BATCH_TRIGGER_TEXT),),
+        triggers=(Trigger("batch_update_form", _raw_batch_is_consequential, _BATCH_TRIGGER_TEXT, essential=_raw_batch_deletes),),
         preview=_batch_preview("Forms", "form_id"),
         dry_run=True,
     ),
@@ -958,7 +986,7 @@ CONSENT_TABLE: Final[dict[str, ToolPolicy]] = {
     "sheets_batch_update_spreadsheet": ToolPolicy(
         "write",
         idempotent=False,
-        triggers=(Trigger("batch_update_spreadsheet", _raw_batch_is_consequential, _BATCH_TRIGGER_TEXT),),
+        triggers=(Trigger("batch_update_spreadsheet", _raw_batch_is_consequential, _BATCH_TRIGGER_TEXT, essential=_never),),
         preview=_batch_preview("Sheets", "spreadsheet_id"),
         dry_run=True,
     ),
@@ -969,7 +997,7 @@ CONSENT_TABLE: Final[dict[str, ToolPolicy]] = {
     "slides_batch_update_presentation": ToolPolicy(
         "write",
         idempotent=False,
-        triggers=(Trigger("batch_update_presentation", _raw_batch_is_consequential, _BATCH_TRIGGER_TEXT),),
+        triggers=(Trigger("batch_update_presentation", _raw_batch_is_consequential, _BATCH_TRIGGER_TEXT, essential=_never),),
         preview=_batch_preview("Slides", "presentation_id"),
         dry_run=True,
     ),
@@ -980,14 +1008,14 @@ CONSENT_TABLE: Final[dict[str, ToolPolicy]] = {
     # --- tasks, people --------------------------------------------------------
     "tasks_create_task": _write(),
     "tasks_create_tasklist": _write(),
-    "tasks_delete_task": _always_ask("delete_task", _delete_task_preview, idempotent=True),
+    "tasks_delete_task": _always_ask("delete_task", _delete_task_preview, idempotent=True, essential=_never),
     "tasks_list_tasklists": READ,
     "tasks_list_tasks": READ,
     "tasks_tasks_digest": READ,
     "tasks_update_task": ToolPolicy(
         "write",
         idempotent=True,
-        triggers=(Trigger("delete_task", lambda a: a.get("deleted") is True, "deleted true"),),
+        triggers=(Trigger("delete_task", lambda a: a.get("deleted") is True, "deleted true", essential=_never),),
         preview=_delete_task_preview,
     ),
     "people_create_contact": _write(),
@@ -1081,7 +1109,7 @@ CONSENT_TABLE: Final[dict[str, ToolPolicy]] = {
     "keep_share_note": _always_ask("share_note", _keep_share_preview, idempotent=False),
     "keep_toggle_checklist_item": READ,
     "keep_unarchive_note": READ,
-    "keep_unshare_note": _always_ask("unshare_note", _keep_unshare_preview, idempotent=True),
+    "keep_unshare_note": _always_ask("unshare_note", _keep_unshare_preview, idempotent=True, essential=_never),
     "keep_update_note": READ,
     # --- meet (optional) ------------------------------------------------------
     "meet_create_space": _write(),
@@ -1250,11 +1278,14 @@ async def enforce_consent(call: CallBinding, ctx: Context | None) -> dict[str, A
         return None
     arguments = call.arguments
     dry_run = policy.dry_run and arguments.get("dry_run") is True
-    trigger = None if dry_run else policy.trigger_for(arguments)
+    mode = consent_mode()
+    trigger = None if dry_run else policy.asking_trigger(arguments, mode)
 
     prepare = _PREPARE.get()
     if prepare is not None and not prepare.used and prepare.tool == call.tool:
         prepare.used = True
+        if mode == "off":  # nothing asks, but an explicit prepare still binds a consequential call
+            trigger = policy.trigger_for(arguments)
         if trigger is None:
             raise RecoverableToolError(
                 "invalid_input",
@@ -1267,10 +1298,11 @@ async def enforce_consent(call: CallBinding, ctx: Context | None) -> dict[str, A
         return {"status": "prepared"}
 
     if dry_run:
-        would_trigger = policy.trigger_for({**arguments, "dry_run": False})
+        actual = {**arguments, "dry_run": False}
+        would_trigger = policy.trigger_for(actual) if mode == "off" else policy.asking_trigger(actual, mode)
         return {
             "status": "dry_run",
-            "consent_required": would_trigger is not None and consent_mode() != "off",
+            "consent_required": would_trigger is not None and mode != "off",
             "action": would_trigger.action if would_trigger is not None else None,
             "preview": await render_preview(
                 call.tool, arguments, would_trigger.action if would_trigger is not None else None
@@ -1278,9 +1310,6 @@ async def enforce_consent(call: CallBinding, ctx: Context | None) -> dict[str, A
             **(policy.dry_run_fields(arguments) if policy.dry_run_fields is not None else {}),
         }
     if trigger is None:
-        return None
-    mode = consent_mode()
-    if mode == "off":
         return None
     preview = await render_preview(call.tool, arguments, trigger.action)
 
@@ -1355,15 +1384,15 @@ class TaskConsentMiddleware(Middleware):
         arguments = dict(context.message.arguments or {})
         if policy.dry_run and arguments.get("dry_run") is True:
             return
-        trigger = policy.trigger_for(arguments)
         mode = consent_mode()
-        if trigger is None or mode == "off":
+        trigger = policy.asking_trigger(arguments, mode)
+        if trigger is None:
             return
         prepare, grant = _PREPARE.get(), _COMMIT.get()
         if (prepare is not None and prepare.tool == name) or (grant is not None and grant.tool == name):
             return  # the tool guard handles prepare and commit
         ctx = context.fastmcp_context
-        if mode == "required" and ctx is not None and _client_can_elicit(ctx):
+        if mode != "preview_only" and ctx is not None and _client_can_elicit(ctx):
             return
         preview = await render_preview(name, arguments, trigger.action)
         call = CallBinding(name, arguments, lambda: "", arguments)

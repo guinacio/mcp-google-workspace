@@ -17,11 +17,28 @@ Production-oriented Google Workspace MCP package with:
 - Composed server architecture: Gmail + Calendar + Drive + Sheets + Docs + Tasks + People + Forms + Slides mounted by default, with optional Apps/Keep/Chat/Meet/Gemini namespaces.
 - Protocol support: MCP **2026-07-28** (modern, no session) plus legacy handshake-era connectivity for **2024-11-05 through 2025-11-25**, over both stdio and Streamable HTTP.
 
+## Quick start
+
+You need [uv](https://docs.astral.sh/uv/) and a Google OAuth client, which only you can create.
+
+1. **Create the OAuth client** in the Google Cloud console:
+   - Enable the APIs: `gcloud services enable gmail.googleapis.com calendar-json.googleapis.com drive.googleapis.com sheets.googleapis.com docs.googleapis.com tasks.googleapis.com people.googleapis.com forms.googleapis.com slides.googleapis.com`, or one at a time in the [API library](https://console.cloud.google.com/apis/library).
+   - Set up the [consent screen](https://console.cloud.google.com/auth/overview). With an External audience in *Testing*, add yourself as a test user; Google expires that sign-in [every 7 days](https://developers.google.com/identity/protocols/oauth2) until you publish the app.
+   - Create a [client](https://console.cloud.google.com/auth/clients) of type **Desktop app**, select **Use this client for an AI-powered agent**, and download its JSON.
+2. **Save the file** in `.mcp-google-workspace` in your home folder. It does not need to be renamed.
+3. **Install the server** in one of these:
+   - Claude Desktop: open the `.mcpb` file from the [latest release](https://github.com/guinacio/mcp-google-workspace/releases/latest) and keep the default settings.
+   - Claude Code: `/plugin marketplace add guinacio/mcp-google-workspace`, then `/plugin install google-workspace@google-workspace-mcp`.
+   - Any other MCP client: run `uv run --directory /path/to/mcp-google-workspace python -m mcp_google_workspace`.
+4. **Ask for something**, such as "what's in my inbox?". The browser opens once for Google sign-in.
+
+Everything below is optional: HTTP hosting, extra integrations and tuning.
+
 ## Requirements
 
 - Python 3.12+
 - UV package manager
-- Node.js 20+ and npm (required for MCP Apps UI in `src/mcp_google_workspace/apps/ui`)
+- Node.js 20+ and npm, only to develop the MCP Apps UI in `src/mcp_google_workspace/apps/ui`
 - Google Cloud OAuth client credentials (`credentials.json`) for a client marked **Use this client for an AI-powered agent** (see [OAuth setup](#oauth-setup))
 - Google APIs enabled in your Google Cloud project: Gmail, Calendar, Drive, Sheets, Docs, Tasks, People, Forms, and Slides
 - Optional APIs when enabling feature-flagged integrations: Google Keep, Google Chat, and Google Meet
@@ -53,10 +70,14 @@ Google asks developers to mark every OAuth client that an AI agent uses, even on
 
 To switch an existing installation to a new client, replace `credentials.json`, then call `disconnect_google_workspace` (it asks you to confirm) and connect again (each user, over HTTP). Saved grants keep refreshing through the client that issued them until you reconnect.
 
-Place the Google OAuth client `credentials.json` in one of:
+The server looks for `credentials.json` in this order:
 
-- project root: `./credentials.json`
+- the folder in `MCP_CREDENTIALS_DIR`, when set
 - package credentials folder: `./src/credentials/credentials.json`
+- working directory: `./credentials.json`
+- local stdio only: `.mcp-google-workspace` in your home folder
+
+In the first and last of these it also accepts the name Google gives the download (`client_secret_*.json`), when there is exactly one. Encrypted sign-ins are kept in `MCP_USER_TOKEN_DIR`, else in `workspace-user-tokens` beside `MCP_CREDENTIALS_DIR`'s file, else (local stdio) in the home folder above.
 
 Each user's Google refresh token is encrypted separately with Fernet; the MCP never writes a shared `token.json`.
 
@@ -96,13 +117,13 @@ Tools above the active tier are not registered: they are absent from `tools/list
 
 ### Consent
 
-Calls that are hard to undo or reach other people ask the user first: sending mail, replies, drafts, invitations and Chat messages; sharing and unsharing; permanent deletion; forwarding, forwarding or trashing filters and the auto-reply; disconnecting; and changes to 10 or more items in one call. Reads and ordinary reversible edits do not ask. No tool argument skips the question; arguments that change what happens (`mode: permanent`, `send_updates`, the recipients) decide whether it is asked.
+The server asks you first when a call reaches other people, opens access, or destroys something for good: sending mail, replies, drafts and Chat messages; calendar changes that email guests; sharing; permanent deletion; forwarding and the auto-reply; disconnecting. Everything else runs: labels, archiving and Trash at any size, drafts, document edits, calendar changes that email no one, tasks, and removing access. No tool argument skips the question; arguments that change what happens (`mode: permanent`, `send_updates`, the recipients) decide whether it is asked.
 
 A client that supports elicitation shows the question with a preview of exactly what will happen. Other clients get a `confirmation_required` error whose next step is `prepare_workspace_action`, which returns the same preview and a one-time token; `commit_workspace_action` then runs that exact call once. For those clients the host's own permission prompt on `commit_workspace_action` is the point where a person approves, so do not auto-approve that tool. `gmail_modify_messages`, `gmail_delete` and the `*_batch_update_*` tools take `dry_run: true` to return the preview without changing anything.
 
 | Variable | Default | Effect |
 | --- | --- | --- |
-| `MCP_CONSENT` | `required` | `required`: ask as above. `preview_only`: never elicit; every consequential call goes through prepare/commit. `off`: run consequential calls without asking (for unattended deployments; logged as a warning at startup). |
+| `MCP_CONSENT` | `essential` | `essential`: ask as above. `required`: also ask about recoverable changes (10 or more items in one call, deleting a draft, task or event, removing access, guest lists; the default before this setting). `preview_only`: never elicit; every consequential call goes through prepare/commit. `off`: run consequential calls without asking (for unattended deployments; logged as a warning at startup). |
 | `MCP_EMAIL_PREPARE_RECIPIENTS` | `10` | Recipient count from which a send preview flags a large send. It does not decide whether a send asks: every send asks. |
 
 Classification is per call; the table is in `src/mcp_google_workspace/common/consent.py` and the model in [docs/CONSENT.md](docs/CONSENT.md).
@@ -198,7 +219,7 @@ Install on Claude Desktop:
 1. Download the latest `.mcpb` from [GitHub Releases](https://github.com/guinacio/mcp-google-workspace/releases/latest).
 2. In Claude Desktop, open the MCP bundle install flow.
 3. Select the downloaded `mcp-google-workspace-*.mcpb` file.
-4. Choose the credentials directory that contains `credentials.json` (a Desktop app client marked as an AI agent client; see [OAuth setup](#oauth-setup)), or leave it empty to use the repo defaults.
+4. Choose the credentials directory that contains `credentials.json` (a Desktop app client marked as an AI agent client; see [OAuth setup](#oauth-setup)), or leave it empty to use `.mcp-google-workspace` in your home folder.
 5. Enable optional integrations only if your Google Workspace account and OAuth client support their scopes.
 6. Finish the install and authenticate in the browser on first launch.
 

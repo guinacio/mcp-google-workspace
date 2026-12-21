@@ -581,10 +581,11 @@ def test_gmail_dry_run_description_says_nothing_is_asked_and_what_consent_requir
 # ---------------------------------------------------------------------------
 
 
-def test_consent_mode_defaults_to_required_and_rejects_unknown_values() -> None:
-    assert consent_mode({}) == "required"
+def test_consent_mode_defaults_to_essential_and_rejects_unknown_values() -> None:
+    assert consent_mode({}) == "essential"
+    assert consent_mode({"MCP_CONSENT": "required"}) == "required"
     assert consent_mode({"MCP_CONSENT": " Preview_Only "}) == "preview_only"
-    with pytest.raises(ValueError, match="MCP_CONSENT must be one of required, preview_only, off"):
+    with pytest.raises(ValueError, match="MCP_CONSENT must be one of essential, required, preview_only, off"):
         consent_mode({"MCP_CONSENT": "never"})
 
 
