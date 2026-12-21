@@ -16,8 +16,12 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
   account and say so; calls that change something fail with `account_required`
   before anything runs. Confirmations show the account and are bound to it, and
   the dashboard stays on the account it was opened with.
-  With one account nothing changes: no label is needed, no schema shows
-  `account`, and the stored sign-in stays where it is.
+  With one account no label is needed and the stored sign-in stays where it
+  is. Tools that work on Google data publish an optional `account` from the
+  start, so a client that keeps its first tool list can still name an account
+  connected later; connecting, disconnecting and relabelling send
+  `notifications/tools/list_changed`. With several accounts, results name the
+  one used in `google_account`.
 - **`update_google_account`** labels a connected account or makes it the default.
 - `get_google_connection_status` returns `accounts`.
 - **Skills served over MCP.** Five Agent Skills (`workspace-setup`, `email`,
