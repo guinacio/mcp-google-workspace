@@ -21,6 +21,7 @@ from ..common.async_ops import run_blocking
 from ..tool_tiers import TOOL_TIERS, tool_tier
 from .google_auth import (
     CAPABILITY_SCOPES,
+    GoogleClientNotConfigured,
     get_credentials,
     get_google_scopes,
     get_token_store,
@@ -54,9 +55,7 @@ def _flow(
 ) -> Flow:
     credentials_path = resolve_client_credentials_path()
     if not credentials_path.exists():
-        raise FileNotFoundError(
-            "Google OAuth client credentials.json not found. Configure MCP_CREDENTIALS_DIR on the server."
-        )
+        raise GoogleClientNotConfigured()
     flow = Flow.from_client_secrets_file(
         str(credentials_path),
         scopes=scopes or get_google_scopes(["gmail"]),

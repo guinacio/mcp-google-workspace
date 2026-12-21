@@ -19,6 +19,9 @@ from mcp_google_workspace.drive.tools import permissions as drive_permissions
 
 from consent_testing import ConsentAnswers, answer_consent, gated_tools
 
+# These tests exercise the consent machinery on every row of the table.
+pytestmark = pytest.mark.usefixtures("ask_about_everything")
+
 
 async def _list_drive_tools() -> dict[str, Any]:
     tools = await drive_mcp.list_tools(run_middleware=False)

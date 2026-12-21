@@ -35,26 +35,40 @@ def test_manifest_maps_bundle_user_config_to_runtime_env() -> None:
     assert env["ENABLE_CHAT"] == "${user_config.enable_chat}"
     assert env["ENABLE_GEMINI"] == "${user_config.enable_gemini}"
     assert env["GEMINI_API_KEY"] == "${user_config.gemini_api_key}"
-    assert (
-        env["GEMINI_IMAGE_GENERATE_MODEL"]
-        == "${user_config.gemini_image_generate_model}"
-    )
-    assert (
-        env["MCP_GOOGLE_HTTP_TIMEOUT_SECONDS"] == "${user_config.http_timeout_seconds}"
-    )
-    assert env["MCP_GOOGLE_LOG_LEVEL"] == "${user_config.log_level}"
+    assert env["MCP_CONSENT"] == "${user_config.consent}"
     assert env["MCP_CLIENT_MODEL"] == "claude"
     assert env["PREFAB_BUNDLED_RENDERER"] == "1"
 
 
-def test_manifest_declares_gemini_bundle_config() -> None:
+def test_manifest_asks_only_for_settings_a_user_decides_and_maps_each_one() -> None:
+    """Tuning knobs (timeouts, retries, model IDs, log level) stay environment variables."""
     manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
     user_config = manifest["user_config"]
+    mapped = {
+        value.removeprefix("${user_config.").removesuffix("}")
+        for value in manifest["server"]["mcp_config"]["env"].values()
+        if value.startswith("${user_config.")
+    }
 
+    assert set(user_config) == mapped == {
+        "credentials_dir", "user_token_dir", "local_principal", "tool_tier", "consent",
+        "enable_apps_dashboard", "enable_chat", "enable_gemini", "gemini_api_key", "gemini_output_dir",
+        "enable_keep", "enable_meet",
+    }
+    assert not any(setting.get("required") for setting in user_config.values())
+    assert user_config["consent"]["default"] == "essential"
     assert user_config["enable_gemini"]["default"] is False
-    assert user_config["gemini_image_generate_model"]["default"] == "gemini-3.1-flash-image"
-    assert user_config["gemini_video_understanding_model"]["default"] == "gemini-3-flash-preview"
-    assert user_config["gemini_reasoning_model"]["default"] == "gemini-3.1-pro-preview"
+
+
+def test_claude_code_plugin_runs_from_its_own_folder_and_tracks_the_release() -> None:
+    plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+    marketplace = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
+    version = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))["version"]
+
+    args = plugin["mcpServers"]["google-workspace"]["args"]
+    assert args[:3] == ["run", "--directory", "${CLAUDE_PLUGIN_ROOT}"]
+    # Claude Code offers a plugin update only when this version changes.
+    assert plugin["version"] == marketplace["plugins"][0]["version"] == version
 
 
 def test_mcpbignore_excludes_secrets_and_build_noise() -> None:

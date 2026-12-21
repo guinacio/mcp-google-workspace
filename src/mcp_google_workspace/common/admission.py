@@ -143,10 +143,15 @@ class AdmissionLimits:
         )
 
     def deadline_for(self, cost: str) -> int:
-        return self.expensive_deadline if cost == "expensive" else self.standard_deadline
+        return self.standard_deadline if cost == "standard" else self.expensive_deadline
 
 
 def tool_cost(name: str) -> str:
+    """``standard``, ``expensive`` (long, limited slots) or ``interactive`` (waits for the user)."""
+    if name == "connect_google_workspace":
+        # Local mode waits for the browser consent (180 s by default), longer
+        # than the standard deadline.
+        return "interactive"
     lowered = name.lower()
     if any(part in lowered for part in ("gemini", "video", "audio", "export", "download", "batch")):
         return "expensive"

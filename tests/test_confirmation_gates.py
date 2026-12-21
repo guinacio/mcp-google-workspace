@@ -10,6 +10,9 @@ from consent_testing import answer_consent, gated_tools
 from mcp_google_workspace.drive.tools import permissions as drive_permissions
 from mcp_google_workspace.gmail.tools import settings as gmail_settings
 
+# These tests exercise the consent machinery on every row of the table.
+pytestmark = pytest.mark.usefixtures("ask_about_everything")
+
 
 class _ToolCapture:
     def __init__(self) -> None:
