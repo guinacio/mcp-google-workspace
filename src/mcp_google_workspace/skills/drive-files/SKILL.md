@@ -39,7 +39,7 @@ Uploads and downloads can run as a background task in clients that support it. D
 ## Organize
 
 - Rename with `drive_update_file_metadata`, duplicate with `drive_copy_file`, make folders with `drive_create_folder`.
-- `drive_move_file` needs both the new folder and the current one. Get the current one from `parent_ids` in `drive_get_file`.
+- `drive_move_file` needs only the new folder, as `folder_id`.
 - `drive_delete_file` moves to the trash by default. Leave it that way unless the user asks for permanent deletion.
 
 ## Share

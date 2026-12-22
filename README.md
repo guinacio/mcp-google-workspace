@@ -364,10 +364,10 @@ Label parameters accept names as shown in Gmail ("Clients/Acme") or IDs; system 
 
 Calendar (namespaced as `calendar_*`):
 
-- `search_events`, `read_events`, `get_calendar_digest`
+- `search_events` (by text with `query`, by time window, or both), `read_events`, `get_calendar_digest`
 - `get_calendar_context`: the account time zone and current time, plus the user's calendars
 - `find_free_time`: one FreeBusy query that reports whether a window is free for everyone (`all_free`, busy periods per calendar) and suggests slots of a given length inside working hours
-- `create_event`, `update_event` (`add_meet_link`, `reminder_minutes` or `reminders` with popup and email methods, `send_updates`, color, visibility, transparency, attendees, attachments, recurrence), `respond_to_event`, `delete_event`
+- `create_event`, `update_event` (`add_meet_link`, `reminder_minutes` or `reminders` with popup and email methods, `send_updates`, color, visibility, transparency, attendees, `add_attendees`/`remove_attendees` for single guests, attachments, recurrence), `respond_to_event` (with an optional `comment`), `delete_event`
 - `set_event_attachments`: add and remove attachments in one change; attached Drive files download through `drive_download_file`
 - Conflict prevention: create/update run overlap checks and fail with `conflict` when the slot is unavailable; updates exclude the event being moved
 - Retry safety: pass a stable `idempotency_key` to `create_event`; the App does this automatically and Google Calendar stores a deterministic event ID
@@ -377,7 +377,7 @@ Calendar (namespaced as `calendar_*`):
 Drive (namespaced as `drive_*`):
 
 - Find and read: `list_files` (Drive query plus `folder_id`, `kind`, `modified_after` and `full_text` filters), `get_file` (metadata plus how the content can be retrieved), `read_file` (text of Docs, Sheets, Slides and text files)
-- Write: `upload_file` (new file from an upload or local path, replace an existing file's content with `file_id`, or an empty/native Google file from metadata alone), `create_folder`, `update_file_metadata`, `move_file`, `copy_file`, `delete_file`
+- Write: `upload_file` (new file from an upload or local path, replace an existing file's content with `file_id`, or an empty/native Google file from metadata alone), `create_folder`, `update_file_metadata`, `move_file` (`folder_id` is the only destination it needs), `copy_file`, `delete_file`
 - Save locally: `download_file` (stored files, and Google files exported to PDF or `export_mime_type`; local stdio only)
 - Sharing: `list_permissions`, `share_file` (new grant, or change one with `permission_id`), `unshare_file`
 - Shared drives: `list_drives`; extended tier: `update_drive` (hide or unhide)

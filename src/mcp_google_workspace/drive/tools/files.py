@@ -712,30 +712,49 @@ def register(server: FastMCP) -> None:
     @server.tool(name="move_file")
     async def move_file(
         file_id: str,
+        folder_id: Annotated[
+            str | None,
+            "Destination folder ID, a shared drive ID for its top level, or 'root' for My Drive.",
+        ] = None,
         add_parent_ids: Annotated[
             list[str] | None,
-            "Destination folder ID (or a shared drive ID for its top level), as a one-element list.",
+            "Older form of folder_id, as a one-element list.",
         ] = None,
         remove_parent_ids: Annotated[
             list[str] | None,
-            "Current parent folder ID to take the file out of, from parent_ids in drive_get_file.",
+            "With add_parent_ids: the current parent folder ID, from parent_ids in drive_get_file.",
         ] = None,
         ctx: Context | None = None,
     ) -> dict[str, Any]:
-        """Move a Drive file or folder to another folder. Drive allows one parent per file, so a move passes the destination in add_parent_ids and the current parent (from drive_get_file) in remove_parent_ids. To rename use drive_update_file_metadata, and to duplicate use drive_copy_file. Returns status 'ok' and file (id, name, kind, mime_type, size, size_bytes, parent_ids, drive_id, web_url, trashed; null where the change does not report it)."""
+        """Move a Drive file or folder to another folder. Pass the destination as folder_id; the file leaves its current folder, and a file already there stays as it is. To rename use drive_update_file_metadata, and to duplicate use drive_copy_file. Returns status 'ok' and file (id, name, kind, mime_type, size, size_bytes, parent_ids, drive_id, web_url, trashed; null where the change does not report it)."""
         request = MoveFileRequest(
             file_id=file_id,
+            folder_id=folder_id,
             add_parent_ids=add_parent_ids or [],
             remove_parent_ids=remove_parent_ids or [],
         )
         service = drive_service()
+        add_parents, remove_parents = request.add_parent_ids, request.remove_parent_ids
+        if request.folder_id:
+            destination = request.folder_id
+            if destination == "root":
+                # parents holds real IDs, so the alias has to be resolved to compare with them.
+                root = await execute_google_request(service.files().get(fileId="root", fields="id"))
+                destination = root["id"]
+            current = await execute_google_request(
+                service.files().get(fileId=request.file_id, supportsAllDrives=True, fields=_MOVED_FILE_FIELDS)
+            )
+            parents = current.get("parents") or []
+            if destination in parents:
+                return {"status": "ok", "file": file_summary(current)}
+            add_parents, remove_parents = [destination], parents
         LOGGER.debug(f"Moving Drive file {request.file_id}.")
         updated = await execute_google_request(
             service.files()
             .update(
                 fileId=request.file_id,
-                addParents=",".join(request.add_parent_ids) if request.add_parent_ids else None,
-                removeParents=",".join(request.remove_parent_ids) if request.remove_parent_ids else None,
+                addParents=",".join(add_parents) or None,
+                removeParents=",".join(remove_parents) or None,
                 supportsAllDrives=True,
                 fields=_MOVED_FILE_FIELDS,
             )

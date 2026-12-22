@@ -128,7 +128,7 @@ Filters, forwarding and vacation (`gmail_manage_filters`, `gmail_manage_forwardi
 | 34 | drive_upload_file | Upload local text fixture file | Then download/update/copy |
 | 35 | drive_update_file_metadata | Rename/update description/properties | Mutation |
 | 36 | drive_upload_file | file_id + local_path: replace content | Mutation; mode "replace" |
-| 37 | drive_move_file | Move by addParents/removeParents | Optional depending on structure |
+| 37 | drive_move_file | Move by folder_id | Optional depending on structure |
 | 38 | drive_copy_file | Copy uploaded file | Then cleanup |
 | 39 | drive_delete_file | Delete one generated test file | Cleanup |
 | 40 | drive_download_file | Download uploaded file to tmp path | Validate bytes > 0 |

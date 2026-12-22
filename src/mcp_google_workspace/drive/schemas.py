@@ -103,8 +103,17 @@ class UpdateFileMetadataRequest(ToolRequestModel):
 
 class MoveFileRequest(ToolRequestModel):
     file_id: str = Field(description="Drive file ID to move.")
+    folder_id: str | None = Field(default=None, min_length=1, description="Destination folder ID.")
     add_parent_ids: list[str] = Field(default_factory=list, description="Parent IDs to add.")
     remove_parent_ids: list[str] = Field(default_factory=list, description="Parent IDs to remove.")
+
+    @model_validator(mode="after")
+    def _one_move_form(self) -> "MoveFileRequest":
+        if self.folder_id and (self.add_parent_ids or self.remove_parent_ids):
+            raise ValueError("Pass folder_id or add_parent_ids/remove_parent_ids, not both.")
+        if not (self.folder_id or self.add_parent_ids or self.remove_parent_ids):
+            raise ValueError("Pass folder_id, the ID of the destination folder.")
+        return self
 
 
 class CopyFileRequest(ToolRequestModel):

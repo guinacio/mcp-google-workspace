@@ -381,10 +381,55 @@ def _apply_working_hours(
     return clamped
 
 
+def _change_guests(event: dict[str, Any], request: UpdateEventRequest) -> tuple[list[dict[str, Any]], list[str]]:
+    """The event's guest list with the requested guests added and removed, plus warnings.
+
+    Every other guest is kept exactly as Google returned it, answer included.
+    """
+    if event.get("attendeesOmitted"):
+        # Writing back a partial list would remove the guests Google left out.
+        raise RecoverableToolError(
+            "invalid_input",
+            "Google did not return this event's full guest list, so single guests cannot be added or removed "
+            "without losing others. The event was not changed.",
+            required_action={
+                "action": "ask_user",
+                "message": "Change the guests in Google Calendar, or ask the organizer to.",
+            },
+        )
+    guests = list(event.get("attendees", []))
+    listed = {str(guest.get("email", "")).casefold() for guest in guests}
+    removals = {email.casefold(): email for email in request.remove_attendees or []}
+    warnings = [
+        f"{email} was not on the guest list, so there was nothing to remove."
+        for key, email in removals.items()
+        if key not in listed
+    ]
+    guests = [guest for guest in guests if str(guest.get("email", "")).casefold() not in removals]
+    for email in request.add_attendees or []:
+        key = email.casefold()
+        if key in listed:
+            warnings.append(f"{email} was already on the guest list and was left unchanged.")
+            continue
+        listed.add(key)
+        guests.append({"email": email})
+    return guests, warnings
+
+
 def register_tools(server: FastMCP) -> None:
     @server.tool(name="search_events")
     async def search_events(
         calendar_id: str = "primary",
+        query: Annotated[
+            str | None,
+            Field(
+                min_length=1,
+                description=(
+                    "Words to find in the title, description, location, or guest and organizer names and "
+                    "emails. Without a time window, the oldest matches come first."
+                ),
+            ),
+        ] = None,
         time_min: Annotated[
             str | None,
             (
@@ -436,9 +481,10 @@ def register_tools(server: FastMCP) -> None:
         ] = None,
         ctx: Context | None = None,
     ) -> dict[str, Any]:
-        """Find events on one calendar in a time window, given as a range_preset or explicit time_min/time_max. For the user's upcoming week plus pending invitations use calendar_get_calendar_digest, and for full details of known events use calendar_read_events. Returns compact events (id, title, start and end in the account time zone, all_day, status, organizer, my_response, requires_response, meeting_url, location, is_recurring, updated_at), count, next_page_token, account_timezone and the effective_time_min/effective_time_max that were applied."""
+        """Find events on one calendar by text (query), in a time window given as a range_preset or explicit time_min/time_max, or both. For the user's upcoming week plus pending invitations use calendar_get_calendar_digest, and for full details of known events use calendar_read_events. Returns compact events (id, title, start and end in the account time zone, all_day, status, organizer, my_response, requires_response, meeting_url, location, is_recurring, updated_at), count, next_page_token, account_timezone and the effective_time_min/effective_time_max that were applied."""
         request = ListEventsRequest(
             calendar_id=calendar_id,
+            query=query,
             time_min=time_min,
             time_max=time_max,
             max_results=max_results,
@@ -460,6 +506,8 @@ def register_tools(server: FastMCP) -> None:
             "maxResults": request.max_results,
             "singleEvents": request.single_events,
         }
+        if request.query:
+            list_kwargs["q"] = request.query
         if request.page_token:
             list_kwargs["pageToken"] = request.page_token
         # Google Calendar only supports orderBy=startTime when singleEvents=True.
@@ -1047,9 +1095,17 @@ def register_tools(server: FastMCP) -> None:
             list[EventAttendeeInput] | None,
             (
                 "The complete new guest list, each {email, displayName, optional, comment, "
-                "additionalGuests}; it replaces the old list, so include every guest to keep "
-                "(read them with calendar_read_events)."
+                "additionalGuests}; it replaces the old list, so anyone left out is removed. "
+                "For single guests use add_attendees and remove_attendees instead."
             ),
+        ] = None,
+        add_attendees: Annotated[
+            list[str] | None,
+            "Email addresses of guests to add; everyone already invited stays, with their answer.",
+        ] = None,
+        remove_attendees: Annotated[
+            list[str] | None,
+            "Email addresses of guests to take off the event; everyone else stays.",
         ] = None,
         attachments: Annotated[
             list[EventAttachmentInput] | None,
@@ -1108,7 +1164,7 @@ def register_tools(server: FastMCP) -> None:
         ] = "fail",
         ctx: Context | None = None,
     ) -> dict[str, Any]:
-        """Change an existing event: only the fields you pass change, but attendees, attachments and recurrence each replace the whole existing list. When both start_datetime and end_datetime are given, the new time is checked against the calendar's other events and an overlap fails with a conflict error that changes nothing. A send_updates that emails guests asks the user to confirm first. Returns status 'ok', event (the updated event in the calendar_read_events shape, times in timezone or else the account's zone) and warnings, non-empty when the conflict check could not run; guests are notified as send_updates says."""
+        """Change an existing event: only the fields you pass change, but attendees, attachments and recurrence each replace the whole list. When both start_datetime and end_datetime are given, an overlap with the calendar's other events fails with a conflict error that changes nothing. A send_updates that emails guests asks the user to confirm first. Returns status 'ok', event (the updated event in the calendar_read_events shape, times in timezone or else the account's zone) and warnings, non-empty when the conflict check could not run or a guest change had no effect; guests are notified as send_updates says."""
         request = UpdateEventRequest(
             event_id=event_id,
             calendar_id=calendar_id,
@@ -1123,6 +1179,8 @@ def register_tools(server: FastMCP) -> None:
             transparency=transparency,
             add_meet_link=add_meet_link,
             attendees=attendees,
+            add_attendees=add_attendees,
+            remove_attendees=remove_attendees,
             attachments=attachments,
             supports_attachments=supports_attachments,
             reminder_minutes=reminder_minutes,
@@ -1196,6 +1254,12 @@ def register_tools(server: FastMCP) -> None:
             warnings = _conflict_warnings(conflict_check)
         else:
             warnings = []
+        if request.add_attendees or request.remove_attendees:
+            current = await execute_google_request(
+                service.events().get(calendarId=request.calendar_id, eventId=request.event_id)
+            )
+            patch_data["attendees"], guest_warnings = _change_guests(current, request)
+            warnings = [*warnings, *guest_warnings]
         LOGGER.debug(f"Updating event {request.event_id}.")
         event = await execute_google_request(
             service.events()
@@ -1223,13 +1287,18 @@ def register_tools(server: FastMCP) -> None:
         ],
         calendar_id: str = "primary",
         send_updates: SendUpdates | None = "all",
+        comment: Annotated[
+            str | None,
+            "Note the organizer sees with the answer; an empty string clears an earlier one.",
+        ] = None,
         ctx: Context | None = None,
     ) -> dict[str, Any]:
-        """Answer an event invitation as the signed-in user: accept, decline or mark tentative. Find unanswered invitations in the requires_response list of calendar_get_calendar_digest; the call fails if the user is not on the event's guest list. Returns status 'ok', event_id, response_status and event (the updated event in the calendar_read_events shape). With the default send_updates 'all', Google notifies the event's guests of the answer."""
+        """Answer an event invitation as the signed-in user: accept, decline or mark tentative, with an optional note (comment). Find unanswered invitations in the requires_response list of calendar_get_calendar_digest; the call fails if the user is not on the event's guest list. Returns status 'ok', event_id, response_status and event (the updated event in the calendar_read_events shape). With the default send_updates 'all', Google notifies the event's guests of the answer."""
         request = RespondToEventRequest(
             calendar_id=calendar_id,
             event_id=event_id,
             response_status=response_status,
+            comment=comment,
             send_updates=send_updates,
         )
         service = build_calendar_service()
@@ -1249,6 +1318,8 @@ def register_tools(server: FastMCP) -> None:
                 "The authenticated account is not an attendee of this event and cannot RSVP."
             )
         self_attendee["responseStatus"] = request.response_status
+        if request.comment is not None:
+            self_attendee["comment"] = request.comment
         updated = await execute_google_request(
             service.events().patch(
                 calendarId=request.calendar_id,

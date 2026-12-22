@@ -11,6 +11,15 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 - Publishing a GitHub release attaches the `.mcpb`, the plugin zip and
   `SHA256SUMS.txt` automatically.
+- `calendar_search_events` takes `query`, which finds events by words in the
+  title, description, location, or guest and organizer names and emails.
+- `calendar_update_event` takes `add_attendees` and `remove_attendees`, which
+  change single guests and keep everyone else and their answers. `attendees`
+  still replaces the whole list.
+- `calendar_respond_to_event` takes `comment`, a note shown with the answer.
+- `drive_move_file` takes `folder_id` and needs nothing else: it takes the file
+  out of its current folder itself. `add_parent_ids` and `remove_parent_ids`
+  still work. A call that names no folder now fails instead of doing nothing.
 
 ## 2.4.0 — 2026-12-22
 

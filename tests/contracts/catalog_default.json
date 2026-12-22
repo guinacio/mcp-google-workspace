@@ -1201,7 +1201,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Answer an event invitation as the signed-in user: accept, decline or mark tentative. Find unanswered invitations in the requires_response list of calendar_get_calendar_digest; the call fails if the user is not on the event's guest list. Returns status 'ok', event_id, response_status and event (the updated event in the calendar_read_events shape). With the default send_updates 'all', Google notifies the event's guests of the answer.",
+      "description": "Answer an event invitation as the signed-in user: accept, decline or mark tentative, with an optional note (comment). Find unanswered invitations in the requires_response list of calendar_get_calendar_digest; the call fails if the user is not on the event's guest list. Returns status 'ok', event_id, response_status and event (the updated event in the calendar_read_events shape). With the default send_updates 'all', Google notifies the event's guests of the answer.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1212,6 +1212,10 @@
           "calendar_id": {
             "default": "primary",
             "description": "Calendar ID: 'primary' for the user's main calendar, or an ID from calendar_get_calendar_context's calendars (often an email address).",
+            "type": "string"
+          },
+          "comment": {
+            "description": "Note the organizer sees with the answer; an empty string clears an earlier one.",
             "type": "string"
           },
           "event_id": {
@@ -1302,7 +1306,7 @@
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "Find events on one calendar in a time window, given as a range_preset or explicit time_min/time_max. For the user's upcoming week plus pending invitations use calendar_get_calendar_digest, and for full details of known events use calendar_read_events. Returns compact events (id, title, start and end in the account time zone, all_day, status, organizer, my_response, requires_response, meeting_url, location, is_recurring, updated_at), count, next_page_token, account_timezone and the effective_time_min/effective_time_max that were applied.",
+      "description": "Find events on one calendar by text (query), in a time window given as a range_preset or explicit time_min/time_max, or both. For the user's upcoming week plus pending invitations use calendar_get_calendar_digest, and for full details of known events use calendar_read_events. Returns compact events (id, title, start and end in the account time zone, all_day, status, organizer, my_response, requires_response, meeting_url, location, is_recurring, updated_at), count, next_page_token, account_timezone and the effective_time_min/effective_time_max that were applied.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1333,6 +1337,11 @@
           },
           "page_token": {
             "description": "The next_page_token from the previous response of this same call; omit for the first page. Keep every other argument the same; range_preset 'next_7_days' moves with the clock, so page with the effective_time_min/effective_time_max of the first response.",
+            "type": "string"
+          },
+          "query": {
+            "description": "Words to find in the title, description, location, or guest and organizer names and emails. Without a time window, the oldest matches come first.",
+            "minLength": 1,
             "type": "string"
           },
           "range_preset": {
@@ -1666,13 +1675,20 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Change an existing event: only the fields you pass change, but attendees, attachments and recurrence each replace the whole existing list. When both start_datetime and end_datetime are given, the new time is checked against the calendar's other events and an overlap fails with a conflict error that changes nothing. A send_updates that emails guests asks the user to confirm first. Returns status 'ok', event (the updated event in the calendar_read_events shape, times in timezone or else the account's zone) and warnings, non-empty when the conflict check could not run; guests are notified as send_updates says.",
+      "description": "Change an existing event: only the fields you pass change, but attendees, attachments and recurrence each replace the whole list. When both start_datetime and end_datetime are given, an overlap with the calendar's other events fails with a conflict error that changes nothing. A send_updates that emails guests asks the user to confirm first. Returns status 'ok', event (the updated event in the calendar_read_events shape, times in timezone or else the account's zone) and warnings, non-empty when the conflict check could not run or a guest change had no effect; guests are notified as send_updates says.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "account": {
             "description": "Label or address.",
             "type": "string"
+          },
+          "add_attendees": {
+            "description": "Email addresses of guests to add; everyone already invited stays, with their answer.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "add_meet_link": {
             "default": false,
@@ -1714,7 +1730,7 @@
             "type": "array"
           },
           "attendees": {
-            "description": "The complete new guest list, each {email, displayName, optional, comment, additionalGuests}; it replaces the old list, so include every guest to keep (read them with calendar_read_events).",
+            "description": "The complete new guest list, each {email, displayName, optional, comment, additionalGuests}; it replaces the old list, so anyone left out is removed. For single guests use add_attendees and remove_attendees instead.",
             "items": {
               "additionalProperties": false,
               "description": "Pass this as a JSON object payload to the tool. Do not pass a raw string for the full request.",
@@ -1826,6 +1842,13 @@
                 "method"
               ],
               "type": "object"
+            },
+            "type": "array"
+          },
+          "remove_attendees": {
+            "description": "Email addresses of guests to take off the event; everyone else stays.",
+            "items": {
+              "type": "string"
             },
             "type": "array"
           },
@@ -3572,7 +3595,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Move a Drive file or folder to another folder. Drive allows one parent per file, so a move passes the destination in add_parent_ids and the current parent (from drive_get_file) in remove_parent_ids. To rename use drive_update_file_metadata, and to duplicate use drive_copy_file. Returns status 'ok' and file (id, name, kind, mime_type, size, size_bytes, parent_ids, drive_id, web_url, trashed; null where the change does not report it).",
+      "description": "Move a Drive file or folder to another folder. Pass the destination as folder_id; the file leaves its current folder, and a file already there stays as it is. To rename use drive_update_file_metadata, and to duplicate use drive_copy_file. Returns status 'ok' and file (id, name, kind, mime_type, size, size_bytes, parent_ids, drive_id, web_url, trashed; null where the change does not report it).",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3581,7 +3604,7 @@
             "type": "string"
           },
           "add_parent_ids": {
-            "description": "Destination folder ID (or a shared drive ID for its top level), as a one-element list.",
+            "description": "Older form of folder_id, as a one-element list.",
             "items": {
               "type": "string"
             },
@@ -3591,8 +3614,12 @@
             "description": "Drive file ID: the id field of Drive and search_workspace results, or the long ID in a Drive, Docs, Sheets or Slides URL.",
             "type": "string"
           },
+          "folder_id": {
+            "description": "Destination folder ID, a shared drive ID for its top level, or 'root' for My Drive.",
+            "type": "string"
+          },
           "remove_parent_ids": {
-            "description": "Current parent folder ID to take the file out of, from parent_ids in drive_get_file.",
+            "description": "With add_parent_ids: the current parent folder ID, from parent_ids in drive_get_file.",
             "items": {
               "type": "string"
             },

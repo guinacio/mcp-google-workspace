@@ -390,6 +390,23 @@ def test_send_updates_that_email_guests_raise_the_class(
     assert mutations(google_calls) == []
 
 
+@pytest.mark.parametrize(
+    ("arguments", "line"),
+    [
+        ({"add_attendees": ["ana@example.com"]}, "Add 1 guest: ana@example.com"),
+        ({"remove_attendees": ["bo@example.com"]}, "Remove 1 guest: bo@example.com"),
+    ],
+    ids=["add", "remove"],
+)
+def test_single_guest_changes_ask_and_name_the_guest(
+    workspace: FastMCP, google_calls: list[str], arguments: dict[str, Any], line: str
+) -> None:
+    result = _call(workspace, "calendar_update_event", {"event_id": "e1", **arguments})
+    assert _refused(result), result.content
+    assert line in result.structured_content["details"]["preview"]
+    assert mutations(google_calls) == []
+
+
 def test_the_call_tool_search_proxy_is_gated_like_a_direct_call(
     google_calls: list[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
