@@ -140,6 +140,16 @@ schema, authorization, admission) without running the tool, and returns
   `commit_workspace_action` is the human gate. Hosts should not auto-approve
   that tool; it is annotated `destructiveHint: true`.
 
+The question is a form with one optional choice, `decision`, that starts on
+`Approve`, so accepting the form is the approval and takes one click. An
+accepted form with the choice left out approves too, because clients omit
+untouched optional fields; `Do not approve`, declining and cancelling do not.
+There is no checkbox: a client returns `false` for an unticked one, which reads
+as a refusal after the user pressed Accept. For scripted clients, the boolean
+answers of releases up to 2.3 (`{"value": true}`, `{"confirm": true}`) still
+work. A client that accepts forms without showing them to anyone gives the
+model that consent.
+
 Declining or cancelling returns
 `{"status": "cancelled", "action": ..., "reason": ...}` with nothing changed.
 `MCP_CONSENT=off` is for unattended deployments that accept the risk; the

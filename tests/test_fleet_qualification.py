@@ -582,7 +582,7 @@ def test_legacy_client_lists_calls_and_confirms_through_the_proxy(fleet: Fleet, 
 
     async def accept(message: str, _type: Any, params: Any, _context: Any) -> Any:
         prompts.append(message)
-        return {name: True for name in params.requested_schema.get("properties", {})}
+        return {}  # accepted untouched
 
     async def scenario() -> tuple[str | None, list[str], Any]:
         transport = StreamableHttpTransport(f"{fleet.base}/gw/mcp", auth=fleet.token("grace"))

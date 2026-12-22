@@ -482,7 +482,7 @@ def test_legacy_client_still_connects_calls_and_confirms(live: Live) -> None:
 
     async def accept(message: str, _type: Any, params: Any, _context: Any) -> Any:
         prompts.append(message)
-        return {name: True for name in params.requested_schema.get("properties", {})}
+        return {}  # accepted untouched
 
     async def scenario() -> tuple[str | None, list[str], Any, Any]:
         transport = StreamableHttpTransport(live.mcp, auth=live.token("alice"))
