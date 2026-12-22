@@ -45,14 +45,16 @@ def test_tool_search_synthetic_tools_declare_boolean_hints() -> None:
 @pytest.mark.parametrize(
     ("env", "expected"),
     [
-        ({"MCP_HTTP_BASE_URL": "https://googleworkspace.fastmcp.app/"}, "https://googleworkspace.fastmcp.app"),
-        ({"MCP_HTTP_BASE_URL": "https://example.test/gw"}, "https://example.test"),
-        ({"MCP_HTTP_BASE_URL": "https://a.test", "MCP_APP_DOMAIN": "https://views.test"}, "https://views.test"),
-        ({"MCP_HTTP_BASE_URL": "http://localhost:8000"}, None),
+        # Claude refuses to render a view whose domain is the server's own origin.
+        ({"MCP_HTTP_BASE_URL": "https://example.test/gw"}, None),
+        ({"MCP_HTTP_BASE_URL": "https://a.test", "MCP_APP_DOMAIN": "https://views.test/x"}, "https://views.test"),
+        ({"MCP_APP_DOMAIN": "c3d80a4ed901ee05b21755a88273b4a4.claudemcpcontent.com"},
+         "c3d80a4ed901ee05b21755a88273b4a4.claudemcpcontent.com"),
+        ({"MCP_APP_DOMAIN": "http://localhost:8000"}, None),
         ({}, None),
     ],
 )
-def test_app_domain_is_the_public_https_origin(monkeypatch: pytest.MonkeyPatch, env: dict[str, str], expected: str | None) -> None:
+def test_app_domain_is_only_what_the_operator_configured(monkeypatch: pytest.MonkeyPatch, env: dict[str, str], expected: str | None) -> None:
     for name in ("MCP_HTTP_BASE_URL", "MCP_APP_DOMAIN"):
         monkeypatch.delenv(name, raising=False)
     for name, value in env.items():

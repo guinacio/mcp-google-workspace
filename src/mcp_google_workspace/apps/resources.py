@@ -69,9 +69,13 @@ def register_resources(server: FastMCP) -> None:
         return json.dumps(payload, indent=2)
 
     # No ``_meta.ui.csp``: the single-file dashboard makes no network requests,
-    # so the host's restrictive default CSP applies unchanged. ``domain`` is the
-    # server's public origin, shared with the upload picker's view.
-    domain = mcp_app_domain()
+    # so the host's restrictive default CSP applies unchanged. The dashboard draws
+    # its own cards and honors safe areas, so it asks for no host border (hosts'
+    # defaults differ). ``domain`` is host-specific and set only by configuration.
+    ui: dict[str, object] = {"prefersBorder": False}
+    if domain := mcp_app_domain():
+        ui["domain"] = domain
+
     @server.resource(
         DASHBOARD_UI_URI,
         name="apps_dashboard_ui_mcp",
@@ -80,7 +84,7 @@ def register_resources(server: FastMCP) -> None:
             "or week, opened by apps_get_dashboard."
         ),
         mime_type=DASHBOARD_UI_MIME,
-        meta={"ui": {"domain": domain}} if domain else None,
+        meta={"ui": ui},
     )
     async def apps_dashboard_ui_mcp() -> str:
         return await read_text_file(_UI_HTML_PATH, encoding="utf-8")

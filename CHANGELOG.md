@@ -12,6 +12,23 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 - Publishing a GitHub release attaches the `.mcpb`, the plugin zip and
   `SHA256SUMS.txt` automatically.
 
+### Fixed
+
+- **MCP Apps on HTTP deployments render in Claude.** The dashboard and the
+  upload picker declared the server's own origin as `_meta.ui.domain`. The
+  format is host-specific, and Claude shows an error for any value but its own.
+  The field is now sent only when `MCP_APP_DOMAIN` is set (ChatGPT: an HTTPS
+  origin; Claude: `<hash>.claudemcpcontent.com`). Deployments that relied on
+  `MCP_HTTP_BASE_URL` for ChatGPT must set `MCP_APP_DOMAIN`.
+- **Dashboard sizing.** The view honors the host's `maxHeight`. Event and email
+  panels open in the part of the view that is on screen, and no longer run off
+  the right edge on phones.
+- **Dashboard editing.** Switching display mode, or data arriving late, no
+  longer clears what was typed in the event editor.
+- **Dashboard theme and touch.** Without a host theme the view follows the
+  system's. Touch screens get 44px targets, and the first tap on an event opens
+  it. The view declares `prefersBorder: false`.
+
 ## 2.4.0 — 2026-12-22
 
 A minor release: several Google accounts can be connected, two programs can

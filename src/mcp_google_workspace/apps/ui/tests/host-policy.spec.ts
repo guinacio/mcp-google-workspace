@@ -275,6 +275,65 @@ test.describe("layout, keyboard and theme", () => {
     expect(sizes.at(-1)!.height).toBeGreaterThan(200);
   });
 
+  test("capped container: the view never asks for more than the host's maximum", async ({ page }) => {
+    await page.goto("/tests/host.html?discovery=unsupported&fixture=busy&inbox&autosize&sizing=flexible&maxHeight=600");
+    await expect(appFrame(page).getByRole("button", { name: "Open event: Mon meeting at 9", exact: true })).toBeVisible();
+    await expect.poll(async () => (await hostValue<Array<{ height?: number }>>(page, "sizeChanges")).at(-1)?.height).toBe(600);
+    const frame = await viewFrame(page);
+    expect(await frame.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)).toBe(true);
+  });
+
+  test("tall inline view: a panel opens in the part of the frame on screen", async ({ page }) => {
+    await page.setViewportSize({ width: 760, height: 600 });
+    await page.goto("/tests/host.html?discovery=unsupported&fixture=busy&inbox&autosize&frameWidth=720");
+    const app = appFrame(page);
+    await expect.poll(async () => (await hostValue<Array<{ height?: number }>>(page, "sizeChanges")).at(-1)?.height).toBeGreaterThan(900);
+    const row = app.getByRole("button", { name: "Open email: Lunch" });
+    await row.scrollIntoViewIfNeeded();
+    await row.click();
+    await expect(app.locator(".email-panel")).toBeInViewport({ ratio: 0.99 });
+  });
+
+  for (const frameWidth of [320, 360]) {
+    test(`phone width ${frameWidth}: panels fit the frame`, async ({ page }) => {
+      await page.goto(`/tests/host.html?discovery=unsupported&inbox&autosize&frameWidth=${frameWidth}`);
+      const app = appFrame(page);
+      await app.getByRole("button", { name: EVENT, exact: true }).click();
+      await expect(app.locator(".event-panel")).toBeInViewport({ ratio: 0.99 });
+      const frame = await viewFrame(page);
+      const { left, right } = await frame.evaluate(() => document.querySelector(".event-panel")!.getBoundingClientRect());
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(right).toBeLessThanOrEqual(frameWidth);
+    });
+  }
+
+  test("a display mode change keeps what was typed in the event editor", async ({ page }) => {
+    await page.goto("/tests/host.html?discovery=unsupported&fullscreen");
+    const app = appFrame(page);
+    await app.locator("[data-open-event-editor=create]").first().click();
+    const title = app.locator("input[name=summary]");
+    await title.fill("Planning");
+    await page.evaluate(() => (window as any).bridge.setHostContext({ displayMode: "fullscreen" }));
+    await expect(app.getByRole("button", { name: "Exit full screen" })).toHaveCount(1);
+    await expect(title).toHaveValue("Planning");
+    await expect(title).toBeFocused();
+  });
+
+  test("touch screens get 44px targets", async ({ browser }) => {
+    const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 400, height: 800 } });
+    const page = await context.newPage();
+    await page.goto("http://127.0.0.1:4173/tests/host.html?discovery=unsupported&inbox&fullscreen&frameWidth=360");
+    await expect(appFrame(page).getByRole("button", { name: EVENT, exact: true })).toBeVisible();
+    const frame = await viewFrame(page);
+    const small = await frame.evaluate(() =>
+      [...document.querySelectorAll("button, summary, [role=button]")]
+        .map((element) => ({ text: element.textContent?.trim(), box: element.getBoundingClientRect() }))
+        .filter(({ box }) => box.width > 0 && box.height < 44)
+        .map(({ text }) => text));
+    expect(small).toEqual([]);
+    await context.close();
+  });
+
   test("narrow container: no page-level horizontal overflow", async ({ page }) => {
     await page.goto("/tests/host.html?discovery=unsupported&inbox&frameWidth=360");
     await expect(appFrame(page).getByRole("button", { name: EVENT, exact: true })).toBeVisible();

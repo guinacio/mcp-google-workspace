@@ -71,11 +71,17 @@ test("applies initial host context and later partial updates", async ({ page }) 
   await expect(app.locator("body")).toHaveCSS("color", "rgb(10, 20, 30)");
 });
 
-test("keeps default colors when the host supplies no style variables", async ({ page }) => {
+test("without a host theme the view follows the system's, until the host names one", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/tests/host.html?discovery=unsupported");
   const app = appFrame(page);
   await expect(app.getByRole("button", { name: "Open event: AppBridge regression meeting", exact: true })).toBeVisible();
   await expect(app.locator("body")).toHaveCSS("background-color", "rgb(32, 33, 36)");
-  await page.evaluate(() => (window as any).bridge.setHostContext({ theme: "light" }));
+  await page.emulateMedia({ colorScheme: "light" });
   await expect(app.locator("body")).toHaveCSS("background-color", "rgb(248, 250, 253)");
+  await page.evaluate(() => (window as any).bridge.setHostContext({ theme: "dark" }));
+  await expect(app.locator("body")).toHaveCSS("background-color", "rgb(32, 33, 36)");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(app.locator("body")).toHaveCSS("background-color", "rgb(32, 33, 36)");
 });

@@ -830,7 +830,7 @@ class WorkspaceFileUpload(FileUpload):
                 component.meta = meta
             if component.name == "file_manager" and (domain := mcp_app_domain()):
                 # The synthesized renderer resource copies _meta.ui.domain from
-                # this tool (fastmcp prefab_synthesis); ChatGPT requires it.
+                # this tool (fastmcp prefab_synthesis).
                 meta = dict(component.meta or {})
                 meta["ui"] = {**(meta.get("ui") or {}), "domain": domain}
                 component.meta = meta
