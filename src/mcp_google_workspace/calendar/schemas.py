@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import EmailStr, Field, model_validator
 
@@ -273,20 +273,25 @@ class DeleteEventRequest(ToolRequestModel):
 
 class EventAttendeeInput(ToolRequestModel):
     email: EmailStr = Field(description="Guest's email address; the invitation goes here.")
-    display_name: str | None = Field(
-        default=None, alias="displayName", description="Name shown for the guest on the event."
-    )
+    display_name: str | None = Field(default=None, description="Name shown for the guest on the event.")
     optional: bool = Field(
         default=False, description="True marks the guest as optional rather than required."
     )
     comment: str | None = Field(default=None, description="The guest's note accompanying their response.")
     additional_guests: int = Field(
         default=0,
-        alias="additionalGuests",
         ge=0,
         le=100,
         description="Number of extra people the guest brings, 0 to 100.",
     )
+
+    def to_api(self) -> dict[str, Any]:
+        """The guest as a Google Calendar attendee."""
+        body = self.model_dump(exclude_none=True, exclude={"display_name", "additional_guests"})
+        body["additionalGuests"] = self.additional_guests
+        if self.display_name is not None:
+            body["displayName"] = self.display_name
+        return body
 
 
 CreateEventRequest.model_rebuild()

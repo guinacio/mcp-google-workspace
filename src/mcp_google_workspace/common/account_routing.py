@@ -41,7 +41,8 @@ from .consent import CONSENT_TABLE
 LOGGER = logging.getLogger("mcp_google_workspace.accounts")
 
 ACCOUNT_PARAMETER: Final[str] = "account"
-_DESCRIPTION: Final[str] = "Label or address."
+_READ_DESCRIPTION: Final[str] = "Google account label or email; omit for default."
+_CHANGE_DESCRIPTION: Final[str] = "Google account label or email; omit if only one."
 
 #: ``connect_google_workspace`` arguments that do nothing on a local server, which
 #: asks for every enabled service in one consent. Accepted, but not listed there.
@@ -84,13 +85,17 @@ def changes_account(tool: str) -> bool:
     return CONSENT_TABLE[tool].base != "read" and not tool.startswith(("apps_", "gemini_"))
 
 
-def with_account_parameter(signature: Signature) -> Signature:
+def _description(tool: str) -> str:
+    return _CHANGE_DESCRIPTION if changes_account(tool) else _READ_DESCRIPTION
+
+
+def with_account_parameter(tool: str, signature: Signature) -> Signature:
     """``signature`` with the optional keyword-only ``account``."""
     parameter = Parameter(
         ACCOUNT_PARAMETER,
         Parameter.KEYWORD_ONLY,
         default=None,
-        annotation=Annotated[str | None, _DESCRIPTION],
+        annotation=Annotated[str | None, _description(tool)],
     )
     return signature.replace(parameters=[*signature.parameters.values(), parameter])
 
@@ -141,7 +146,7 @@ class AccountMiddleware(Middleware):
             return tool
         several = accounts is not None and accounts.multiple
         required = several and changes_account(tool.name)
-        description = _DESCRIPTION
+        description = _description(tool.name)
         if accounts is not None and accounts.multiple:
             names = ", ".join(account.name for account in accounts.accounts)
             description = f"Google account: {names}." + ("" if required else f" Default: {accounts.default.name}.")

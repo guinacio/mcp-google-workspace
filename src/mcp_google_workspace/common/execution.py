@@ -287,7 +287,7 @@ def install_execution_guard(component: Any, *, namespace: str | None) -> None:
 
         wrapped = guarded_sync
     if routed:
-        signature = with_account_parameter(inspect.signature(original))
+        signature = with_account_parameter(tool, inspect.signature(original))
         setattr(wrapped, "__signature__", signature)
         wrapped.__annotations__ = {
             **wrapped.__annotations__,

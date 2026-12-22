@@ -14,6 +14,10 @@ All-optional ceiling 87,000 -> 87,500: calendar text search, single-guest
 changes, response notes and one-step Drive moves add about 125 tokens to a
 catalog that was 45 below its ceiling.
 
+Default ceiling 56,500 -> 57,000 and all-optional 87,500 -> 88,500: ``account``
+now says it is a Google account and when it can be left out, about 8 tokens on
+each tool (+560 default, +1,025 all-optional).
+
 2.1.x after documenting result fields (+4,118 default, all in output schemas):
 13 tools whose inferred output schemas were untyped (event, file, message and
 task items, connection and consent results) now type and describe each field,
@@ -62,8 +66,8 @@ if str(ROOT / "tests") not in sys.path:
 from contracts.catalog_budget import estimate_tokens, measure  # noqa: E402
 
 CEILINGS = {
-    "catalog_default.json": {"tokens": 56_500, "tokens_without_output_schemas": 42_500},
-    "catalog_all_optional.json": {"tokens": 87_500, "tokens_without_output_schemas": 66_000},
+    "catalog_default.json": {"tokens": 57_000, "tokens_without_output_schemas": 42_500},
+    "catalog_all_optional.json": {"tokens": 88_500, "tokens_without_output_schemas": 66_000},
 }
 
 
