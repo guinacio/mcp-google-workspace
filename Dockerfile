@@ -7,7 +7,7 @@
 #   ghcr.io/guinacio/mcp-google-workspace:<version>
 #
 # Runtime authentication, Google OAuth, and encryption settings are supplied
-# through the environment. See README.md and .env.example.
+# through the environment. See docs/HOSTING.md and .env.example.
 
 FROM python:3.12-slim AS builder
 

@@ -12,6 +12,12 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 - Publishing a GitHub release attaches the `.mcpb`, the plugin zip and
   `SHA256SUMS.txt` automatically.
 
+### Changed
+
+- The README is a short front page. Its reference sections moved to `docs/`:
+  `INSTALL.md`, `CONFIGURATION.md`, `TOOLS.md`, `CLIENT_FEATURES.md`,
+  `HOSTING.md` and `DEVELOPMENT.md`.
+
 ## 2.4.0 — 2026-12-22
 
 A minor release: several Google accounts can be connected, two programs can
