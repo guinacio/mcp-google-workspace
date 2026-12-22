@@ -20,6 +20,7 @@ import { THEME_CSS, applyTheme } from "./theme";
 import {
   RENDER_CSS,
   detachDashboardHandlers,
+  readEventEditorDraft,
   renderDashboard,
   renderLoading,
   setActionHandler,
@@ -379,6 +380,12 @@ async function initMcpMode() {
   };
   let cancelPendingLoad: () => void = () => {};
 
+  // Until the host names a theme (hosts may never do), follow the system's.
+  const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+  const followSystemTheme = () => applyTheme(systemTheme.matches ? "dark" : "light");
+  followSystemTheme();
+  systemTheme.addEventListener("change", followSystemTheme);
+
   let ext: typeof import("@modelcontextprotocol/ext-apps");
   try {
     ext = await import("@modelcontextprotocol/ext-apps");
@@ -418,6 +425,11 @@ async function initMcpMode() {
     if (!hasData) {
       if (currentData.ui_error) renderStatusMessage(currentData.ui_error);
       return;
+    }
+    if (currentData.event_editor) {
+      // A render the user did not ask for (new display mode, late data) keeps what they typed.
+      const typed = readEventEditorDraft(root);
+      if (typed) currentData = { ...currentData, event_editor: typed };
     }
     const state = readDashboardState(currentData);
     renderOptions.include_weekend = state.include_weekend;
@@ -721,7 +733,10 @@ async function initMcpMode() {
   const applyHostContext = (ctx: McpUiHostContext | undefined) => {
     if (!ctx || lifecycle.disposed) return;
     hostContext = { ...hostContext, ...ctx };
-    if (ctx.theme) ext.applyDocumentTheme(ctx.theme);
+    if (ctx.theme) {
+      systemTheme.removeEventListener("change", followSystemTheme);
+      ext.applyDocumentTheme(ctx.theme);
+    }
     if (ctx.styles?.variables) ext.applyHostStyleVariables(ctx.styles.variables);
     if (ctx.styles?.css?.fonts) ext.applyHostFonts(ctx.styles.css.fonts);
     if (ctx.safeAreaInsets) {
@@ -746,6 +761,7 @@ async function initMcpMode() {
     if (lifecycle.disposed) return;
     cancelPendingLoad();
     lifecycle.dispose();
+    systemTheme.removeEventListener("change", followSystemTheme);
     detachDashboardHandlers(root);
     setActionHandler(() => {});
   };
@@ -2092,18 +2108,19 @@ function formatBytes(bytes: number): string {
 }
 
 /**
- * Honor the host's container sizing. Fixed dimensions: fill exactly that box and
- * scroll inside it. Flexible (max*) or unbounded: size to content; the SDK's
- * auto-resize reports it through ui/notifications/size-changed.
+ * Honor the host's container sizing. Fixed height: fill the frame and scroll inside
+ * it. Flexible (max*): size to content up to that maximum. Unbounded: size to
+ * content. The SDK's auto-resize reports the resulting size through
+ * ui/notifications/size-changed. The width always fills the frame (block layout).
  */
 function applyContainerDimensions(dimensions: NonNullable<McpUiHostContext["containerDimensions"]>) {
   const html = document.documentElement;
   const fixedHeight = "height" in dimensions && typeof dimensions.height === "number" ? dimensions.height : undefined;
-  const fixedWidth = "width" in dimensions && typeof dimensions.width === "number" ? dimensions.width : undefined;
   const maxHeight = "maxHeight" in dimensions && typeof dimensions.maxHeight === "number" ? dimensions.maxHeight : undefined;
   const maxWidth = "maxWidth" in dimensions && typeof dimensions.maxWidth === "number" ? dimensions.maxWidth : undefined;
   html.dataset.sizing = fixedHeight !== undefined ? "fixed" : maxHeight !== undefined || maxWidth !== undefined ? "flexible" : "unbounded";
-  html.style.height = fixedHeight !== undefined ? `${fixedHeight}px` : "";
-  html.style.width = fixedWidth !== undefined ? `${fixedWidth}px` : "";
+  // Fill the frame itself: the announced number can lag behind it while the host resizes.
+  html.style.height = fixedHeight !== undefined ? "100vh" : "";
+  html.style.maxHeight = maxHeight !== undefined ? `${maxHeight}px` : "";
   html.style.maxWidth = maxWidth !== undefined ? `${maxWidth}px` : "";
 }

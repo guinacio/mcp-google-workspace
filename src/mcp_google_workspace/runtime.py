@@ -128,14 +128,16 @@ def _require_secure_url(name: str, value: str) -> str:
 
 
 def mcp_app_domain() -> str | None:
-    """HTTPS origin MCP Apps views declare as ``_meta.ui.domain`` (ChatGPT sandbox origin).
+    """Sandbox origin MCP Apps views declare as ``_meta.ui.domain``: ``MCP_APP_DOMAIN`` or None.
 
-    ``MCP_APP_DOMAIN`` wins; otherwise the origin of ``MCP_HTTP_BASE_URL``.
-    ``None`` for a server without a public HTTPS origin (local stdio).
+    Every host defines its own format for this optional field: ChatGPT takes an
+    HTTPS origin, Claude only ``<hash of the connector URL>.claudemcpcontent.com``,
+    and Claude shows an error instead of the view for any other value. So it is
+    never derived from the server's URL; without it a host uses its default origin.
     """
-    raw = os.getenv("MCP_APP_DOMAIN", "").strip() or os.getenv("MCP_HTTP_BASE_URL", "").strip()
-    if not raw:
-        return None
+    raw = os.getenv("MCP_APP_DOMAIN", "").strip()
+    if "://" not in raw:
+        return raw or None
     parsed = urlparse(raw)
     if parsed.scheme != "https" or not parsed.netloc:
         return None

@@ -65,6 +65,9 @@ let lateResultsSent = 0;
 
 const serverFixture = (await (await fetch("/tests/generated/apps-server.json")).json()) as ServerFixture;
 
+/** Tallest inline view this host shows (`sizing=flexible`); taller content is clipped. */
+const maxHeight = Number(params.get("maxHeight") ?? 2000);
+
 // --- Host capabilities and context ---------------------------------------------
 function capabilities(): McpUiHostCapabilities {
   const caps = params.get("caps") ?? "full";
@@ -102,7 +105,7 @@ function initialContext(): McpUiHostContext {
   }
   const sizing = params.get("sizing");
   if (sizing === "fixed") context.containerDimensions = { height: 420, width: Number(params.get("frameWidth") ?? 1200) };
-  if (sizing === "flexible") context.containerDimensions = { maxHeight: 2000 };
+  if (sizing === "flexible") context.containerDimensions = { maxHeight };
   if (params.has("fullscreen")) {
     context.availableDisplayModes = ["inline", "fullscreen"];
     context.displayMode = "inline";
@@ -147,6 +150,10 @@ bridge.onrequestdisplaymode = async ({ mode }) => {
 };
 bridge.onsizechange = (size) => {
   sizeChanges.push(size);
+  // `autosize`: resize the frame like a chat host does for an inline view.
+  if (params.has("autosize") && size.height !== undefined) {
+    frame.style.height = `${params.get("sizing") === "flexible" ? Math.min(size.height, maxHeight) : size.height}px`;
+  }
 };
 
 // --- Tool catalog (tools/list), method-keyed SDK 2 handler ---------------------------
@@ -275,7 +282,30 @@ const defaultWeekly = (title = "AppBridge regression meeting", weekStart = "2026
   }],
   fallback_text: "One test event",
 });
-const weekly = fixture === "adversarial" ? adversarial.weekly : defaultWeekly();
+/** A full week: several events a day, so an inline view is taller than a screen. */
+const busyWeekly = () => ({
+  ...defaultWeekly(),
+  total_events: 35,
+  days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day_label, day) => {
+    const date = `2026-09-${21 + day}`;
+    return {
+      date,
+      day_label,
+      is_today: day === 0,
+      all_day_events: [],
+      timed_events: [9, 11, 13, 15, 17].map((hour) => ({
+        event_id: `event-${day}-${hour}`,
+        calendar_id: "primary",
+        title: `${day_label} meeting at ${hour}`,
+        start: `${date}T${String(hour).padStart(2, "0")}:00:00Z`,
+        end: `${date}T${String(hour + 1).padStart(2, "0")}:00:00Z`,
+        all_day: false,
+        status: "confirmed",
+      })),
+    };
+  }),
+});
+const weekly = fixture === "adversarial" ? adversarial.weekly : fixture === "busy" ? busyWeekly() : defaultWeekly();
 const inbox = {
   title: "Workspace",
   generated_at_utc: "2026-09-21T09:00:00Z",

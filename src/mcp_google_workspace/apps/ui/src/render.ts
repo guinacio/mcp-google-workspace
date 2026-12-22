@@ -240,6 +240,8 @@ export type UiAction =
 
 type ActionHandler = (action: UiAction) => void;
 let _onAction: ActionHandler = () => {};
+/** A visible strip of the frame shorter than this is too small to hold a panel. */
+const MIN_PANEL_AREA_PX = 240;
 const EVENT_TOOLTIP_ID = "calendar-event-hover-portal";
 
 export interface RenderOptions {
@@ -265,6 +267,7 @@ export function detachDashboardHandlers(root: HTMLElement) {
   root.onmousemove = null;
   root.onmouseout = null;
   root.onmouseleave = null;
+  window.onresize = null;
   hideEventTooltipLayer();
 }
 
@@ -282,6 +285,9 @@ function focusSelectorFor(element: Element | null): string | null {
   if (element.matches("input[data-calendar-id]")) return `input${attr("data-calendar-id", element.dataset.calendarId ?? "")}`;
   if (element.dataset.emailAction) return attr("data-email-action", element.dataset.emailAction);
   if (element.matches("[data-toggle-display-mode]")) return "[data-toggle-display-mode]";
+  if (element.matches("[data-event-editor-form] [name]")) {
+    return `[data-event-editor-form] ${attr("name", element.getAttribute("name") ?? "")}`;
+  }
   return null;
 }
 
@@ -289,6 +295,27 @@ function restoreFocus(root: HTMLElement, selector: string | null) {
   if (!selector) return;
   const target = root.querySelector<HTMLElement>(selector);
   if (target && document.activeElement !== target) target.focus({ preventScroll: true });
+}
+
+/**
+ * Center an open panel in the part of this frame the user can see. An inline view
+ * is as tall as its content, so the middle of the frame can be scrolled out of the
+ * chat. An IntersectionObserver's first report gives the visible part, also from
+ * inside a cross-origin frame; where a host reports the whole frame, the panel is
+ * centered in the frame.
+ */
+function trackVisibleArea(overlay: HTMLElement | null) {
+  if (!overlay) return;
+  const observer = new IntersectionObserver(([entry]) => {
+    observer.disconnect();
+    const { top, bottom, height } = entry.intersectionRect;
+    const usable = height >= MIN_PANEL_AREA_PX;
+    // On the root element, so the next render of the same panel starts in place.
+    const style = document.documentElement.style;
+    style.setProperty("--visible-top", usable ? `${top}px` : "0px");
+    style.setProperty("--visible-bottom", usable ? `${window.innerHeight - bottom}px` : "0px");
+  });
+  observer.observe(overlay);
 }
 
 export function setActionHandler(handler: ActionHandler) {
@@ -872,8 +899,11 @@ export const RENDER_CSS = `
   gap: 3px;
 }
 
-.calendar-event:hover .event-actions {
-  display: flex;
+/* Touch screens emulate hover on the first tap; the same actions are in the event's panel. */
+@media (hover: hover) {
+  .calendar-event:hover .event-actions {
+    display: flex;
+  }
 }
 
 .rsvp-chip {
@@ -1021,14 +1051,18 @@ export const RENDER_CSS = `
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
-  padding: 20px;
+  /* The part of this frame the user can see (see trackVisibleArea). */
+  padding: calc(var(--visible-top, 0px) + var(--overlay-gap)) var(--overlay-gap)
+    calc(var(--visible-bottom, 0px) + var(--overlay-gap));
+  --overlay-gap: 20px;
   z-index: 50;
 }
 
 .panel {
-  width: min(780px, 94vw);
-  max-height: 88vh;
+  width: min(780px, 100%);
+  max-height: 100%;
   overflow: auto;
   border-radius: var(--radius-lg);
   border: 1px solid var(--md-sys-color-outline-variant);
@@ -1235,7 +1269,7 @@ html[data-sizing="fixed"] body {
 }
 
 .email-panel {
-  width: min(920px, 96vw);
+  width: min(920px, 100%);
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -1244,7 +1278,7 @@ html[data-sizing="fixed"] body {
 }
 
 .event-panel {
-  width: min(760px, 96vw);
+  width: min(760px, 100%);
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -1769,6 +1803,33 @@ html[data-sizing="fixed"] body {
   .day-col {
     min-height: 320px;
   }
+
+  /* Stacked under the calendar the list needs no scroll area of its own: an
+     inline view grows with its content, and on phones the chat owns vertical scrolling. */
+  .inbox-list {
+    max-height: none;
+  }
+}
+
+/* Touch targets of at least 44px. */
+@media (pointer: coarse) {
+  .nav-btn,
+  .chip-btn,
+  .action-btn,
+  .rsvp-chip,
+  .inline-toggle,
+  .calendar-option {
+    min-height: 44px;
+  }
+
+  .nav-icon {
+    width: 44px;
+  }
+
+  .calendar-select summary {
+    display: inline-flex;
+    align-items: center;
+  }
 }
 
 @media (max-width: 760px) {
@@ -1821,10 +1882,8 @@ html[data-sizing="fixed"] body {
     height: 30px;
   }
 
-  .email-panel {
-    width: 100%;
-    max-height: 100vh;
-    border-radius: 0;
+  .overlay {
+    --overlay-gap: 8px;
   }
 
   .email-panel-body {
@@ -1987,6 +2046,9 @@ export function renderDashboard(root: HTMLElement, data: DashboardData, options:
   `);
   mountEmailHtml(root, data.email_detail);
   restoreFocus(root, options.focus_selector ?? keepFocus);
+  const placePanel = () => trackVisibleArea(root.querySelector<HTMLElement>(".overlay"));
+  placePanel();
+  window.onresize = placePanel;
 
   root.onmouseover = (event) => {
     const target = event.target as HTMLElement;
@@ -2292,24 +2354,31 @@ export function renderDashboard(root: HTMLElement, data: DashboardData, options:
   };
 }
 
+/** What the user has typed in the open event editor, saved or not. */
+export function readEventEditorDraft(root: HTMLElement): EventEditorDraft | undefined {
+  const form = root.querySelector<HTMLFormElement>("[data-event-editor-form]");
+  return form ? eventEditorDraft(form) : undefined;
+}
+
 function submitEventEditor(form: HTMLFormElement) {
+  const draft = eventEditorDraft(form);
+  if (!draft.calendar_id || !draft.summary || !draft.start_local || !draft.end_local) {
+    return;
+  }
+  _onAction({ type: "save_event_editor", draft });
+}
+
+function eventEditorDraft(form: HTMLFormElement): EventEditorDraft {
   const formData = new FormData(form);
   const modeRaw = formData.get("mode");
   const mode = modeRaw === "edit" ? "edit" : "create";
-  const calendarId = String(formData.get("calendar_id") || "");
-  const summary = String(formData.get("summary") || "");
-  const startLocal = String(formData.get("start_local") || "");
-  const endLocal = String(formData.get("end_local") || "");
-  if (!calendarId || !summary || !startLocal || !endLocal) {
-    return;
-  }
-  const draft: EventEditorDraft = {
+  return {
     mode,
-    calendar_id: calendarId,
+    calendar_id: String(formData.get("calendar_id") || ""),
     event_id: String(formData.get("event_id") || "") || undefined,
-    summary,
-    start_local: startLocal,
-    end_local: endLocal,
+    summary: String(formData.get("summary") || ""),
+    start_local: String(formData.get("start_local") || ""),
+    end_local: String(formData.get("end_local") || ""),
     timezone: String(formData.get("timezone") || "UTC"),
     location: String(formData.get("location") || ""),
     description: String(formData.get("description") || ""),
@@ -2317,7 +2386,6 @@ function submitEventEditor(form: HTMLFormElement) {
     create_conference: formData.get("create_conference") === "on",
     has_conference: formData.get("has_conference") === "1",
   };
-  _onAction({ type: "save_event_editor", draft });
 }
 
 function renderFallbackLink(data: DashboardData, features?: UiHostFeatures): SafeHtml {

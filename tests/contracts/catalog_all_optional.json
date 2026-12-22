@@ -558,6 +558,9 @@
       "meta": {
         "fastmcp": {
           "tags": []
+        },
+        "ui": {
+          "prefersBorder": false
         }
       },
       "mimeType": "text/html;profile=mcp-app",
