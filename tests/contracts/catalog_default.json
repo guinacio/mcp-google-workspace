@@ -3603,31 +3603,19 @@
             "description": "Label or address.",
             "type": "string"
           },
-          "add_parent_ids": {
-            "description": "Older form of folder_id, as a one-element list.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
           "file_id": {
             "description": "Drive file ID: the id field of Drive and search_workspace results, or the long ID in a Drive, Docs, Sheets or Slides URL.",
             "type": "string"
           },
           "folder_id": {
             "description": "Destination folder ID, a shared drive ID for its top level, or 'root' for My Drive.",
+            "minLength": 1,
             "type": "string"
-          },
-          "remove_parent_ids": {
-            "description": "With add_parent_ids: the current parent folder ID, from parent_ids in drive_get_file.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
           }
         },
         "required": [
-          "file_id"
+          "file_id",
+          "folder_id"
         ],
         "type": "object"
       },

@@ -377,7 +377,7 @@ Calendar (namespaced as `calendar_*`):
 Drive (namespaced as `drive_*`):
 
 - Find and read: `list_files` (Drive query plus `folder_id`, `kind`, `modified_after` and `full_text` filters), `get_file` (metadata plus how the content can be retrieved), `read_file` (text of Docs, Sheets, Slides and text files)
-- Write: `upload_file` (new file from an upload or local path, replace an existing file's content with `file_id`, or an empty/native Google file from metadata alone), `create_folder`, `update_file_metadata`, `move_file` (`folder_id` is the only destination it needs), `copy_file`, `delete_file`
+- Write: `upload_file` (new file from an upload or local path, replace an existing file's content with `file_id`, or an empty/native Google file from metadata alone), `create_folder`, `update_file_metadata`, `move_file` (to `folder_id`), `copy_file`, `delete_file`
 - Save locally: `download_file` (stored files, and Google files exported to PDF or `export_mime_type`; local stdio only)
 - Sharing: `list_permissions`, `share_file` (new grant, or change one with `permission_id`), `unshare_file`
 - Shared drives: `list_drives`; extended tier: `update_drive` (hide or unhide)

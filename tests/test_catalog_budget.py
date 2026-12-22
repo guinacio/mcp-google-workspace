@@ -11,7 +11,7 @@ the start (#92), about +500 tokens. A client that keeps its first tool list
 would otherwise drop it and read the default account.
 
 All-optional ceiling 87,000 -> 87,500: calendar text search, single-guest
-changes, response notes and one-step Drive moves add about 190 tokens to a
+changes, response notes and one-step Drive moves add about 125 tokens to a
 catalog that was 45 below its ceiling.
 
 2.1.x after documenting result fields (+4,118 default, all in output schemas):

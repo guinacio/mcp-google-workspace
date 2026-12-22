@@ -17,9 +17,12 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
   change single guests and keep everyone else and their answers. `attendees`
   still replaces the whole list.
 - `calendar_respond_to_event` takes `comment`, a note shown with the answer.
-- `drive_move_file` takes `folder_id` and needs nothing else: it takes the file
+
+### Changed
+
+- `drive_move_file` takes only `folder_id`, the destination, and takes the file
   out of its current folder itself. `add_parent_ids` and `remove_parent_ids`
-  still work. A call that names no folder now fails instead of doing nothing.
+  are gone; clients see the new inputs in the tool list.
 
 ## 2.4.0 — 2026-12-22
 

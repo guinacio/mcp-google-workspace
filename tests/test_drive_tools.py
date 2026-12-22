@@ -833,16 +833,7 @@ def test_move_file_already_in_the_folder_changes_nothing(drive: _FakeDrive, fold
     assert drive.called("files.update") == []
 
 
-def test_move_file_keeps_the_older_parameters(drive: _FakeDrive) -> None:
-    _run(_tools(drive_files)["move_file"], file_id="f1", add_parent_ids=["new"], remove_parent_ids=["old"])
-
-    [update] = drive.called("files.update")
-    assert (update["addParents"], update["removeParents"]) == ("new", "old")
-    assert drive.called("files.get") == []
-
-
-@pytest.mark.parametrize("arguments", [{}, {"folder_id": "new", "add_parent_ids": ["other"]}], ids=["none", "both"])
-def test_move_file_rejects_an_unclear_destination(drive: _FakeDrive, arguments: dict[str, Any]) -> None:
-    with pytest.raises(ValidationError):
-        _run(_tools(drive_files)["move_file"], file_id="f1", **arguments)
-    assert drive.calls == []
+def test_move_file_requires_a_destination_and_takes_nothing_else() -> None:
+    schema = anyio.run(_list_drive_tools)["move_file"].parameters
+    assert set(schema["required"]) == {"file_id", "folder_id"}
+    assert "add_parent_ids" not in schema["properties"] and "remove_parent_ids" not in schema["properties"]
