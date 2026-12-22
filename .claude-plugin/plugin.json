@@ -1,12 +1,23 @@
 {
   "name": "google-workspace",
+  "displayName": "Google Workspace",
   "description": "Gmail, Calendar, Drive, Docs, Sheets, Slides, Forms, Tasks and Contacts for Claude via MCP",
   "version": "2.4.0",
   "author": {
     "name": "guinacio",
     "url": "https://github.com/guinacio"
   },
+  "homepage": "https://github.com/guinacio/mcp-google-workspace",
+  "repository": "https://github.com/guinacio/mcp-google-workspace",
   "license": "MIT",
+  "keywords": [
+    "gmail",
+    "google-calendar",
+    "google-drive",
+    "google-docs",
+    "google-sheets",
+    "mcp"
+  ],
   "mcpServers": {
     "google-workspace": {
       "command": "uv",
