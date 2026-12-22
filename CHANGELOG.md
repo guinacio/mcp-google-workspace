@@ -16,6 +16,10 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 - The plugin has a display name, a home page and search keywords, and its
   version is kept only in `.claude-plugin/plugin.json`.
+- The README is a short front page. Its reference sections moved to `docs/`:
+  `INSTALL.md`, `CONFIGURATION.md`, `TOOLS.md`, `CLIENT_FEATURES.md`,
+  `HOSTING.md` and `DEVELOPMENT.md`.
+- New icon.
 
 ### Removed
 
