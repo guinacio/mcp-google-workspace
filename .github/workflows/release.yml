@@ -1,4 +1,4 @@
-name: Release container
+name: Release
 
 on:
   pull_request:
@@ -141,3 +141,78 @@ jobs:
           subject-name: ghcr.io/${{ github.repository }}
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
+
+  build-bundles:
+    # Runs the build with a read-only token; `attach-bundles` alone may write to
+    # the release. Also runs on pull requests, so a broken release build shows up
+    # before a release needs it.
+    name: Build release files
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that the tag matches the packaged version
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="$(jq -r .version manifest.json)"
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Release tag $TAG does not match manifest version $version."
+            exit 1
+          fi
+
+      # No dependency caches here: these files are published.
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          enable-cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Install locked Python environment
+        run: uv sync --frozen --all-groups
+
+      - name: Build both files and run the .mcpb
+        run: uv run python scripts/verify_mcpb_bundle.py
+
+      - name: Write checksums
+        working-directory: dist
+        run: |
+          sha256sum -- *.mcpb *-plugin.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Keep the files for the attach job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-files
+          path: dist/
+          if-no-files-found: error
+
+  attach-bundles:
+    name: Attach files to the release
+    if: github.event_name == 'release'
+    needs: build-bundles
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Download the built files
+        run: gh run download "$GITHUB_RUN_ID" --name release-files --dir files
+
+      # Replaces files attached by hand, so the checksums always match the set.
+      - name: Attach them
+        working-directory: files
+        run: |
+          sha256sum --check --strict SHA256SUMS.txt
+          gh release upload "$TAG" --clobber -- *.mcpb *-plugin.zip
+          gh release upload "$TAG" --clobber -- SHA256SUMS.txt

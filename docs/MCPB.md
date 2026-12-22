@@ -87,6 +87,15 @@ requests, close, and reconnect to the same kept-alive subprocess. Run it
 locally the same way: `uv run python scripts/verify_mcpb_bundle.py`
 (add `--bundle path/to/existing.mcpb` to reuse an already-built archive).
 
+## Release Files
+
+Publishing a GitHub release runs `.github/workflows/release.yml`, which builds
+the `.mcpb` and the plugin zip from the release tag, runs the `.mcpb` as above,
+and attaches both to the release with `SHA256SUMS.txt`. Nothing has to be
+attached by hand, and files with the same names are replaced. The tag must be
+`v` plus the version in `manifest.json`; otherwise nothing is attached. The
+files appear a few minutes after publishing.
+
 ## Manual Validation
 
 1. Run `pytest tests/test_bundle_manifest.py tests/test_bundle_runtime.py tests/test_auth_scopes.py tests/test_composition.py`.
