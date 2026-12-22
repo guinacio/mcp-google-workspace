@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import importlib.util
 import json
 from pathlib import Path
+from zipfile import ZipFile
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -69,6 +71,22 @@ def test_claude_code_plugin_runs_from_its_own_folder_and_tracks_the_release() ->
     assert args[:3] == ["run", "--directory", "${CLAUDE_PLUGIN_ROOT}"]
     # Claude Code offers a plugin update only when this version changes.
     assert plugin["version"] == marketplace["plugins"][0]["version"] == version
+
+
+def test_plugin_zip_has_the_manifest_and_the_server_but_no_secrets(monkeypatch, tmp_path: Path) -> None:
+    spec = importlib.util.spec_from_file_location("build_mcpb", ROOT / "scripts" / "build_mcpb.py")
+    assert spec is not None and spec.loader is not None
+    build = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build)
+    monkeypatch.setattr(build, "DIST", tmp_path)
+
+    names = set(ZipFile(build.build_plugin_zip()).namelist())
+
+    # Claude reads the manifest only at the zip root (or one folder down).
+    assert {".claude-plugin/plugin.json", "pyproject.toml", "uv.lock", "src/mcp_google_workspace/__main__.py"} <= names
+    assert "manifest.json" not in names
+    # claude.ai and Cowork refuse a plugin with a top-level bin folder.
+    assert not [name for name in names if name.startswith(("bin/", "tests/", ".git/")) or name.endswith("credentials.json")]
 
 
 def test_mcpbignore_excludes_secrets_and_build_noise() -> None:
