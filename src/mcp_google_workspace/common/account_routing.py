@@ -1,8 +1,9 @@
 """Routes each tool call to one of the caller's Google accounts.
 
-With one connected account nothing here is visible. With several, every tool
-that works on a Google account also takes ``account``, a label or address
-(``auth/accounts.py``). The rule that keeps a mail from leaving the wrong
+Every tool that works on a Google account takes ``account``, a label or address
+(``auth/accounts.py``). It is published from the start: a client may keep the
+first tool list it got and drop arguments that list does not have, which would
+send a read for a newly added account to the default one. The rule that keeps a mail from leaving the wrong
 mailbox: a read may omit ``account`` and uses the default one, a call that
 changes something may not, and fails with ``account_required`` before anything
 runs. The model corrects that itself; the user is not asked.
@@ -25,6 +26,7 @@ from fastmcp.tools import InputRequiredToolResult, Tool, ToolResult
 import mcp.types as mt
 
 from ..auth.accounts import (
+    AccountSet,
     BoundAccount,
     account_required,
     bind_account,
@@ -38,7 +40,16 @@ from .consent import CONSENT_TABLE
 LOGGER = logging.getLogger("mcp_google_workspace.accounts")
 
 ACCOUNT_PARAMETER: Final[str] = "account"
-_DESCRIPTION: Final[str] = "Google account to use: its label or address."
+_DESCRIPTION: Final[str] = "Label or address."
+
+#: Tools after which the accounts, and so the published ``account``, may differ.
+_CHANGES_ACCOUNTS: Final[frozenset[str]] = frozenset(
+    {"connect_google_workspace", "disconnect_google_workspace", "update_google_account"}
+)
+
+#: Result field naming the account a call used. ``account`` is taken: the
+#: dashboard launch results already carry it.
+ACCOUNT_RESULT_FIELD: Final[str] = "google_account"
 
 #: Tools that act on the server, on the connection itself, or on a call named
 #: in their arguments. The connection tools declare their own ``account``.
@@ -109,22 +120,23 @@ class AccountMiddleware(Middleware):
         call_next: CallNext[mt.ListToolsRequest, Sequence[Tool]],
     ) -> Sequence[Tool]:
         tools = await call_next(context)
+        accounts: AccountSet | None = None
         try:
             accounts = (await run_blocking(resolve_account, None)).accounts
         except Exception:  # noqa: BLE001 - a listing never fails over the account registry
-            LOGGER.warning("Google accounts could not be read; listing tools without account.")
-            return tools
-        if not accounts.multiple:
-            return tools
-        names = ", ".join(account.name for account in accounts.accounts)
-        return [self._published(tool, names, accounts.default.name) for tool in tools]
+            LOGGER.warning("Google accounts could not be read; listing account without their names.")
+        return [self._published(tool, accounts) for tool in tools]
 
     @staticmethod
-    def _published(tool: Tool, names: str, default: str) -> Tool:
+    def _published(tool: Tool, accounts: AccountSet | None) -> Tool:
         if not takes_account(tool.name):
             return tool
-        required = changes_account(tool.name)
-        description = f"Google account: {names}." + ("" if required else f" Default: {default}.")
+        several = accounts is not None and accounts.multiple
+        required = several and changes_account(tool.name)
+        description = _DESCRIPTION
+        if accounts is not None and accounts.multiple:
+            names = ", ".join(account.name for account in accounts.accounts)
+            description = f"Google account: {names}." + ("" if required else f" Default: {accounts.default.name}.")
         parameters = dict(tool.parameters)
         parameters["properties"] = {
             **parameters.get("properties", {}),
@@ -140,26 +152,45 @@ class AccountMiddleware(Middleware):
         call_next: CallNext[mt.CallToolRequestParams, ToolResult],
     ) -> ToolResult:
         tool = context.message.name
+        if tool in _CHANGES_ACCOUNTS:
+            result = await call_next(context)
+            await _announce_tool_list(context)
+            return result
         if not takes_account(tool):
             return await call_next(context)
         bound = await run_blocking(select_account, tool, (context.message.arguments or {}).get(ACCOUNT_PARAMETER))
         with bind_account(bound):
             result = await call_next(context)
         if (
-            bound.requested is None
-            and bound.accounts.multiple
+            bound.accounts.multiple
             and isinstance(result, ToolResult)
             and not isinstance(result, InputRequiredToolResult)
             and not result.is_error
         ):
-            others = ", ".join(a.describe() for a in bound.accounts.accounts if a.id != bound.account.id)
-            note = f"From the default Google account, {bound.account.describe()}. Not included: {others}."
-            result.content = [*result.content, mt.TextContent(type="text", text=note)]
+            # In the structured result too: some clients show the model only that.
+            if result.structured_content is not None:
+                used = {"label": bound.account.label, "email": bound.account.email}
+                result.structured_content = {**result.structured_content, ACCOUNT_RESULT_FIELD: used}
+            if bound.requested is None:
+                others = ", ".join(a.describe() for a in bound.accounts.accounts if a.id != bound.account.id)
+                note = f"From the default Google account, {bound.account.describe()}. Not included: {others}."
+                result.content = [*result.content, mt.TextContent(type="text", text=note)]
         return result
+
+
+async def _announce_tool_list(context: MiddlewareContext[mt.CallToolRequestParams]) -> None:
+    """Ask the client to list the tools again, for the account names and rules."""
+    if context.fastmcp_context is None:
+        return
+    try:
+        await context.fastmcp_context.send_notification(mt.ToolListChangedNotification())
+    except Exception:  # noqa: BLE001 - the account change already happened
+        LOGGER.warning("Could not tell the client that the tool list changed.", exc_info=True)
 
 
 __all__ = [
     "ACCOUNT_PARAMETER",
+    "ACCOUNT_RESULT_FIELD",
     "AccountMiddleware",
     "changes_account",
     "connect_action",

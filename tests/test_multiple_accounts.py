@@ -309,12 +309,39 @@ def test_a_read_without_an_account_uses_the_default_and_says_so(two: Browser, us
     )
 
 
-def test_with_one_account_nothing_is_asked_added_or_published(browser: Browser, used: list[Any]) -> None:
+def test_with_one_account_nothing_is_asked_or_said(browser: Browser, used: list[Any]) -> None:
     _connect(browser, ME)
     published = _tools()
-    assert "account" not in published["gmail_send_email"]["properties"]
+    assert "account" not in published["gmail_send_email"].get("required", [])
     assert not _call("gmail_send_email", SEND).is_error
-    assert all("Google account" not in block.text for block in _call("gmail_list_labels", {}).content)
+    result = _call("gmail_list_labels", {})
+    assert all("Google account" not in block.text for block in result.content)
+    assert "google_account" not in result.structured_content
+
+
+def test_a_tool_list_from_before_the_second_account_can_still_name_it(browser: Browser, used: list[Any]) -> None:
+    _connect(browser, ME)
+    listed_early = _tools()
+    _connect(browser, WORK, account="Work")
+
+    # A client that drops unlisted arguments still sends this one.
+    assert "account" in listed_early["gmail_list_labels"]["properties"]
+    result = _call("gmail_list_labels", {"account": "Work"})
+
+    assert result.structured_content["google_account"] == {"label": "Work", "email": WORK}
+    assert {label for label, _ in used} == {"Work"}
+
+
+def test_changing_the_accounts_announces_a_new_tool_list(two: Browser) -> None:
+    received: list[str] = []
+
+    async def on_message(message: Any) -> None:
+        received.append(type(message).__name__)
+
+    result = _call("update_google_account", {"account": "Work", "make_default": True}, message_handler=on_message)
+
+    assert not result.is_error, result
+    assert "ToolListChangedNotification" in received
 
 
 def test_with_several_accounts_the_parameter_is_published(two: Browser) -> None:
