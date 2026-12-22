@@ -76,7 +76,10 @@ def qualified_tool_name(name: str, namespace: str | None) -> str:
 
 def _convert(error: Exception) -> Any:
     """Tool execution error result for *error*; re-raise protocol-level errors."""
+    from .account_routing import connect_action
+
     rpc_code, envelope = classify_error(error)
+    envelope["required_action"] = connect_action(envelope.get("required_action"))
     if rpc_code is None:
         return error_tool_result(envelope)
     if envelope.get("code") == "internal_error":
@@ -102,6 +105,7 @@ async def task_execution_scope(tool: str) -> AsyncIterator[None]:
     from fastmcp.server.dependencies import get_access_token
 
     from ..auth.grants import is_tool_granted, read_grant_async, required_capability
+    from ..auth.accounts import google_principal
     from ..auth.identity import current_principal, remote_identity_required
     from .admission import tool_cost
     from .production import (
@@ -126,7 +130,7 @@ async def task_execution_scope(tool: str) -> AsyncIterator[None]:
         raise principal_revoked_rejection()
     capability = required_capability(tool)
     if token is not None and capability is not None:
-        if not is_tool_granted(tool, await read_grant_async(principal)):
+        if not is_tool_granted(tool, await read_grant_async(google_principal())):
             raise missing_capability_error(tool, capability)
 
     controller = admission_controller()
@@ -227,27 +231,44 @@ def install_execution_guard(component: Any, *, namespace: str | None) -> None:
     Must be the outermost wrapper (outside the confirmation guard), so that a
     multi-round-trip question passes through as a normal return value. The
     signature is preserved (``functools.wraps``) for FastMCP and Docket
-    dependency injection.
+    dependency injection, plus the ``account`` argument of tools that work on a
+    Google account (``common/account_routing.py``): it is bound here, for the
+    whole call, and never reaches the tool body.
     """
+    from ..auth.accounts import bind_account
+    from .account_routing import ACCOUNT_PARAMETER, select_account, takes_account, with_account_parameter
+    from .async_ops import run_blocking
+
     original: Callable[..., Any] = component.fn
     if getattr(original, _GUARD_MARKER, False):
         return
     tool = qualified_tool_name(component.name, namespace)
+    routed = takes_account(tool)
 
     if inspect.iscoroutinefunction(original):
 
         @wraps(original)
         async def guarded(*args: Any, **kwargs: Any) -> Any:
+            async def run() -> Any:
+                try:
+                    task_id = background_task_id()
+                    if task_id is None:
+                        return await original(*args, **kwargs)
+                    async with task_execution_scope(tool):
+                        return await run_task_delivery(tool, task_id, lambda: original(*args, **kwargs))
+                except McpError:
+                    raise
+                except Exception as error:  # noqa: BLE001 - classified below
+                    return _convert(error)
+
+            if not routed:
+                return await run()
             try:
-                task_id = background_task_id()
-                if task_id is None:
-                    return await original(*args, **kwargs)
-                async with task_execution_scope(tool):
-                    return await run_task_delivery(tool, task_id, lambda: original(*args, **kwargs))
-            except McpError:
-                raise
+                bound = await run_blocking(select_account, tool, kwargs.pop(ACCOUNT_PARAMETER, None))
             except Exception as error:  # noqa: BLE001 - classified below
                 return _convert(error)
+            with bind_account(bound):
+                return await run()
 
         wrapped: Callable[..., Any] = guarded
     else:
@@ -255,13 +276,23 @@ def install_execution_guard(component: Any, *, namespace: str | None) -> None:
         @wraps(original)
         def guarded_sync(*args: Any, **kwargs: Any) -> Any:
             try:
-                return original(*args, **kwargs)
+                if not routed:
+                    return original(*args, **kwargs)
+                with bind_account(select_account(tool, kwargs.pop(ACCOUNT_PARAMETER, None))):
+                    return original(*args, **kwargs)
             except McpError:
                 raise
             except Exception as error:  # noqa: BLE001 - classified below
                 return _convert(error)
 
         wrapped = guarded_sync
+    if routed:
+        signature = with_account_parameter(inspect.signature(original))
+        setattr(wrapped, "__signature__", signature)
+        wrapped.__annotations__ = {
+            **wrapped.__annotations__,
+            ACCOUNT_PARAMETER: signature.parameters[ACCOUNT_PARAMETER].annotation,
+        }
     setattr(wrapped, _GUARD_MARKER, True)
     component.fn = wrapped
 

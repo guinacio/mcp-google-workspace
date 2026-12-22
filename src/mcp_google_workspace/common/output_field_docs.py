@@ -270,6 +270,7 @@ def _array(item: dict[str, Any], description: str) -> dict[str, Any]:
 
 
 _TIMEZONE = _s("string", "IANA time zone of every time in this result.")
+_ACCOUNTS = "Connected Google accounts: label, email, default, state and granted_capabilities of each."
 _STATE = _s(
     "string",
     "Connection state: connected, refresh_required, missing_scopes, reauth_required, not_connected or error.",
@@ -389,6 +390,9 @@ OUTPUT_FIELD_DOCS: Final[dict[str, dict[str, dict[str, Any]]]] = {
             "string", "Behind an authenticating gateway: how to finish consent with authorization_response."
         ),
         "message": _s("string", "Outcome of a pasted authorization_response, in words."),
+        "account": _s("string", "Remote mode: label or address of the account the consent is for."),
+        "accounts": _s("array", _ACCOUNTS, items={"type": "object"}),
+        "next": _s(_STR_OR_NULL, "How to use several accounts, or null with one."),
     },
     "get_google_connection_status": {
         "state": _STATE,
@@ -399,7 +403,13 @@ OUTPUT_FIELD_DOCS: Final[dict[str, dict[str, dict[str, Any]]]] = {
         "required_scopes": _s("array", "Scopes checked_capability needs.", items={"type": "string"}),
         "expires_at": _s(_STR_OR_NULL, "Access-token expiry, or null."),
         "action": _s(_STR_OR_NULL, "What the user must do to reconnect, or null."),
+        "accounts": _s("array", _ACCOUNTS, items={"type": "object"}),
         "server": _s("object", "This deployment's tool tier, enabled namespaces, OAuth capabilities and file inputs."),
+    },
+    "update_google_account": {
+        "status": _s("string", "'updated'."),
+        "accounts": _s("array", _ACCOUNTS, items={"type": "object"}),
+        "next": _s(_STR_OR_NULL, "How to use several accounts, or null with one."),
     },
     "disconnect_google_workspace": {
         "status": _s("string", "'disconnected', or 'cancelled' when the user declined."),

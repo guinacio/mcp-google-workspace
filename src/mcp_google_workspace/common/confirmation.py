@@ -90,6 +90,7 @@ import pydantic_core
 
 from fastmcp.tools import ToolResult
 
+from ..auth.accounts import named_account
 from ..auth.identity import current_principal
 from .errors import ConfirmationRejectedError, ConfirmationRequiredError
 from .operations import (
@@ -317,7 +318,10 @@ class _ToolBinding:
 
     def digest(self) -> str:
         if self._digest is None:
-            self._digest = arguments_digest(self.arguments)
+            account = named_account()
+            # Consent for one Google account never covers the same call on another.
+            bound = {**self.arguments, "account": account.id or "first"} if account is not None else self.arguments
+            self._digest = arguments_digest(bound)
         return self._digest
 
 
@@ -428,6 +432,8 @@ def install_confirmation_guard(component: Any, tool_name: str, *, published_name
                 },
                 by_alias=True,
             )
+            if (account := named_account()) is not None:
+                compact["account"] = account.name
         except (TypeError, ValueError, pydantic_core.PydanticSerializationError):
             # Nothing to classify safely: never run a possibly consequential call.
             raise ConfirmationRequiredError(published, f"Run {published}?") from None

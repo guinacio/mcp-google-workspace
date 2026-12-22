@@ -457,7 +457,7 @@ def test_remote_catalog_is_capability_and_transport_aware(monkeypatch) -> None:
         lambda principal=None: GrantSnapshot("p", "rev-1", frozenset({"gmail"})),
     )
     monkeypatch.setattr(
-        "mcp_google_workspace.auth.grants.current_principal",
+        "mcp_google_workspace.auth.grants.google_principal",
         lambda: SimpleNamespace(storage_key="p"),
     )
     names, parameters = anyio.run(exercise)
