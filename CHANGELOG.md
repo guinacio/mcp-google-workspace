@@ -17,6 +17,7 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 - The README is a short front page. Its reference sections moved to `docs/`:
   `INSTALL.md`, `CONFIGURATION.md`, `TOOLS.md`, `CLIENT_FEATURES.md`,
   `HOSTING.md` and `DEVELOPMENT.md`.
+- New icon.
 
 ## 2.4.0 — 2026-12-22
 
