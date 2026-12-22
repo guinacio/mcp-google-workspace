@@ -18,7 +18,7 @@ Start with `get_google_connection_status`. It does not call Google, and it retur
 One account needs no label, so do not ask for one. When the user wants more than one, such as a personal and a work account:
 
 1. Ask what to call each account. Suggest `Personal` and `Work`.
-2. If an account is already connected, label it with `update_google_account` and `label`. It stays connected.
+2. If an account is already connected, label it with `update_google_account` and `label`. It stays connected. An account you leave unlabelled is named after its address when the second one is connected.
 3. Connect the others one at a time with `connect_google_workspace` and a new label in `account`. Tell the user which account to choose on Google's page, and finish each sign-in before you start the next.
 4. Call `get_google_connection_status`. `accounts` lists each label, address and which one is the default. To change the default, call `update_google_account` with `make_default`.
 
@@ -31,7 +31,7 @@ Every error has a `code` and usually a `required_action`. Do what `required_acti
 | Code or state | What it means | What to do |
 | --- | --- | --- |
 | `setup_required` | The server has no Google OAuth client yet. Only the user can create one. | Show the user the `steps` from `required_action`, wait, then connect. |
-| `not_connected`, `reauth_required` | No sign-in, or it expired or was revoked. | Call `connect_google_workspace`. |
+| `not_connected`, `reauth_required` | No sign-in, or it expired, was revoked, or was saved with another encryption key. | Call `connect_google_workspace`. |
 | `missing_capability`, `missing_scopes` | Signed in, but without access to this service. | Call `connect_google_workspace` with the service in `capabilities`. |
 | `permission_denied` with `enable_api_in_google_cloud_project` | The Google API behind this service is off in the project that owns the OAuth client. | Ask the user to enable that API in the Google Cloud console, wait a few minutes, then retry. |
 | `permission_denied` otherwise | The account cannot open that item. | Ask the user to request access, or use another item. Reconnecting does not help. |

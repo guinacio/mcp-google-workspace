@@ -4611,7 +4611,7 @@
             "type": "string"
           },
           "capabilities": {
-            "description": "Services to request access for; omit for ['gmail']. In remote mode these scopes are added to the ones already granted; in local mode the names are only validated and every enabled service is requested.",
+            "description": "Remote mode only: services to request access for, added to the ones already granted; omit for ['gmail']. Local mode always requests every enabled service.",
             "items": {
               "enum": [
                 "calendar",
@@ -4696,6 +4696,10 @@
           "connected": {
             "description": "Whether a usable grant is stored (local mode).",
             "type": "boolean"
+          },
+          "connected_account": {
+            "description": "With labelled accounts: label and email of the one just connected.",
+            "type": "object"
           },
           "expires_at": {
             "description": "Remote mode: Unix time (seconds) when authorization_url expires.",

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -32,6 +33,11 @@ class FernetKeyring:
             self._fernets = {key_id: Fernet(value.encode("ascii")) for key_id, value in keys.items()}
         except (TypeError, ValueError) as exc:
             raise ValueError("Every encryption key must be a valid Fernet key.") from exc
+        ordered = [keys[active_key_id], *(value for key_id, value in keys.items() if key_id != active_key_id)]
+        #: Short digests that tell keys apart without revealing them, active key first.
+        self.fingerprints = tuple(
+            sha256(b"mcp-google-workspace key\x00" + value.encode("ascii")).hexdigest()[:12] for value in ordered
+        )
 
     @classmethod
     def single(cls, key: str) -> "FernetKeyring":

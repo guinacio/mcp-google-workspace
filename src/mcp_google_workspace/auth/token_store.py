@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import secrets
 from contextlib import contextmanager
@@ -20,6 +21,8 @@ from redis.exceptions import LockError, WatchError
 
 from ..common.crypto import FernetKeyring
 from .identity import Principal
+
+LOGGER = logging.getLogger("mcp_google_workspace.token_store")
 
 _LOCK = RLock()
 _PRINCIPAL_LOCKS_GUARD = Lock()
@@ -48,12 +51,17 @@ class TokenStoreError(RuntimeError):
     """Raised for unreadable, undecryptable, or insecure token storage."""
 
 
+class UndecryptableTokenError(TokenStoreError):
+    """None of this server's keys opens the file: another key wrote it, or it is damaged."""
+
+
 class TokenStore(Protocol):
     """Credential and one-time OAuth state contract for local or distributed use."""
 
     backend_name: str
 
     def load_credentials_json(self, principal: Principal) -> str | None: ...
+    def has_undecryptable_credentials(self, principal: Principal) -> bool: ...
     def save_credentials_json(self, principal: Principal, credentials_json: str) -> None: ...
     def delete_credentials(self, principal: Principal) -> bool: ...
     def delete_credentials_if_fingerprint(
@@ -89,7 +97,14 @@ class PendingOAuthAuthorization:
 
 
 class EncryptedTokenStore:
-    """Filesystem store with atomic writes and Fernet-encrypted payloads."""
+    """Filesystem store with atomic writes and Fernet-encrypted payloads.
+
+    Two programs can use one folder with different keys: the desktop bundle and
+    an assistant that embeds this server both default to the user's home
+    folder. A file this store cannot decrypt is therefore somebody else's: it
+    counts as absent and is never overwritten or deleted. This store then keeps
+    its own copy beside it, with the fingerprint of its key in the name.
+    """
 
     backend_name = "encrypted-filesystem"
 
@@ -108,6 +123,29 @@ class EncryptedTokenStore:
         self._directory = directory
         self._tokens = directory / "tokens"
         self._states = directory / "oauth-state"
+
+    def _own_path(self, principal: Principal, kind: str) -> Path:
+        """Where this store keeps one of the principal's files; never a file of another key."""
+        for fingerprint in self._keyring.fingerprints:
+            path = self._tokens / f"{principal.storage_key}.{fingerprint}.{kind}"
+            if path.exists():
+                return path
+        shared = self._tokens / f"{principal.storage_key}.{kind}"
+        if not self._undecryptable(shared):
+            return shared
+        return self._tokens / f"{principal.storage_key}.{self._keyring.fingerprints[0]}.{kind}"
+
+    def _undecryptable(self, path: Path) -> bool:
+        try:
+            self._read_encrypted_json(path)
+        except UndecryptableTokenError:
+            return True
+        return False
+
+    def has_undecryptable_credentials(self, principal: Principal) -> bool:
+        """Whether a sign-in is saved that this store's keys do not open."""
+        with _LOCK:
+            return self._undecryptable(self._tokens / f"{principal.storage_key}.token")
 
     def _ensure_directories(self) -> None:
         for path in (self._tokens, self._states):
@@ -130,7 +168,9 @@ class EncryptedTokenStore:
         try:
             result = self._keyring.decrypt(path.read_bytes())
             value = json.loads(result.plaintext)
-        except (InvalidToken, OSError, json.JSONDecodeError) as exc:
+        except InvalidToken as exc:
+            raise UndecryptableTokenError(f"Unable to decrypt token state at {path}.") from exc
+        except (OSError, json.JSONDecodeError) as exc:
             raise TokenStoreError(f"Unable to decrypt token state at {path}.") from exc
         if not isinstance(value, dict):
             raise TokenStoreError(f"Token state at {path} has an invalid shape.")
@@ -140,7 +180,7 @@ class EncryptedTokenStore:
 
     def load_credentials_json(self, principal: Principal) -> str | None:
         with _LOCK:
-            value = self._read_encrypted_json(self._tokens / f"{principal.storage_key}.token")
+            value = self._read_encrypted_json(self._own_path(principal, "token"))
         if value is None:
             return None
         token_json = value.get("credentials_json")
@@ -150,28 +190,36 @@ class EncryptedTokenStore:
 
     def save_credentials_json(self, principal: Principal, credentials_json: str) -> None:
         with _LOCK:
+            path = self._own_path(principal, "token")
+            if self.has_undecryptable_credentials(principal):
+                LOGGER.warning(
+                    "A saved Google sign-in in %s was encrypted with another key: another program uses this "
+                    "folder, or this server's key was replaced. It was left in place; the new sign-in is "
+                    "stored beside it as %s.",
+                    self._tokens, path.name,
+                )
             self._write_encrypted_json(
-                self._tokens / f"{principal.storage_key}.token",
+                path,
                 {"credentials_json": credentials_json, "updated_at": int(time.time())},
             )
 
     def load_accounts_json(self, principal: Principal) -> str | None:
         with _LOCK:
-            value = self._read_encrypted_json(self._tokens / f"{principal.storage_key}.accounts")
+            value = self._read_encrypted_json(self._own_path(principal, "accounts"))
         return None if value is None else str(value["accounts_json"])
 
     def save_accounts_json(self, principal: Principal, accounts_json: str | None) -> None:
         """Store the caller's account registry; ``None`` removes it."""
-        path = self._tokens / f"{principal.storage_key}.accounts"
         with _LOCK:
+            path = self._own_path(principal, "accounts")
             if accounts_json is None:
                 path.unlink(missing_ok=True)
             else:
                 self._write_encrypted_json(path, {"accounts_json": accounts_json})
 
     def delete_credentials(self, principal: Principal) -> bool:
-        path = self._tokens / f"{principal.storage_key}.token"
         with _LOCK:
+            path = self._own_path(principal, "token")
             try:
                 path.unlink(missing_ok=True)
             except OSError as exc:
@@ -184,8 +232,8 @@ class EncryptedTokenStore:
         expected_fingerprint: str,
     ) -> bool:
         """Delete only when the stored credential generation still matches."""
-        path = self._tokens / f"{principal.storage_key}.token"
         with _LOCK:
+            path = self._own_path(principal, "token")
             value = self._read_encrypted_json(path)
             if value is None:
                 return False
@@ -407,6 +455,10 @@ class RedisEncryptedTokenStore:
                 {"credentials_json": credentials_json, "updated_at": int(time.time())}
             ),
         )
+
+    def has_undecryptable_credentials(self, principal: Principal) -> bool:
+        """Always ``False``: replicas share one key ring, so an unreadable grant is an operator error and raises."""
+        return False
 
     def _accounts_key(self, principal: Principal) -> str:
         return f"{self._prefix}:accounts:{principal.storage_key}"

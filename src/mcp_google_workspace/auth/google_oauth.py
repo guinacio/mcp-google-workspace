@@ -147,10 +147,10 @@ def connect_local_google_account(
     capabilities: list[str] | None = None, account: str | None = None
 ) -> dict[str, Any]:
     """Complete or verify the single-user loopback OAuth grant used by MCPB/stdio."""
-    selected_capabilities = capabilities or ["gmail"]
     # Validate caller-supplied names, while intentionally granting the complete
     # enabled local catalog once so cross-service tools never churn credentials.
-    get_google_scopes(selected_capabilities)
+    get_google_scopes(capabilities)
+    requested_scopes = set(get_google_scopes())
     caller = current_principal()
     accounts, target, label = _connection_target(caller, account)
     with bind_account(BoundAccount(target, accounts, account)):
@@ -159,16 +159,27 @@ def connect_local_google_account(
         else:
             run_local_consent(replace(caller, account=target.id), label=label)
     connected = load_accounts(caller)
-    status = google_connection_status(principal=replace(caller, account=connected.resolve(account).id))
+    used = connected.resolve(account)
+    status = google_connection_status(principal=replace(caller, account=used.id))
     return {
         "state": status["state"],
         "connected": status["connected"],
         "mode": "local_stdio",
         "granted_capabilities": status.get("granted_capabilities", []),
         "granted_scopes": status.get("granted_scopes", []),
-        "requested_capabilities": selected_capabilities,
+        "requested_capabilities": sorted(
+            name for name, scopes in CAPABILITY_SCOPES.items() if requested_scopes.issuperset(scopes)
+        ),
         "action": None if status["connected"] else status.get("action"),
-        **({"accounts": accounts_overview(caller), "next": _next_step(connected)} if connected.registered else {}),
+        **(
+            {
+                "connected_account": {"label": used.label, "email": used.email},
+                "accounts": accounts_overview(caller),
+                "next": _next_step(connected),
+            }
+            if connected.registered
+            else {}
+        ),
     }
 
 
@@ -261,7 +272,19 @@ def google_connection_status(
     capability: str | None = None, *, principal: Principal | None = None
 ) -> dict[str, Any]:
     principal = principal or google_principal()
-    credentials_json = get_token_store().load_credentials_json(principal)
+    store = get_token_store()
+    credentials_json = store.load_credentials_json(principal)
+    if credentials_json is None and store.has_undecryptable_credentials(principal):
+        return {
+            "state": "reauth_required",
+            "connected": False,
+            "principal_key": principal.storage_key,
+            "granted_scopes": [],
+            "action": (
+                "Call connect_google_workspace to sign in again. The saved sign-in was encrypted with another "
+                "key: another program uses the same folder, or this server's key was replaced. It is kept."
+            ),
+        }
     if credentials_json is None:
         return {
             "state": "not_connected",
@@ -368,9 +391,8 @@ def register_connection_tools(server: FastMCP) -> None:
         capabilities: Annotated[
             list[CapabilityName] | None,
             (
-                "Services to request access for; omit for ['gmail']. In remote mode these "
-                "scopes are added to the ones already granted; in local mode the names are only "
-                "validated and every enabled service is requested."
+                "Remote mode only: services to request access for, added to the ones already "
+                "granted; omit for ['gmail']. Local mode always requests every enabled service."
             ),
         ] = None,
         account: Annotated[
@@ -631,10 +653,17 @@ def complete_pasted_authorization(authorization_response: str, principal: Princi
     if outcome != "connected":
         return {"state": outcome, "connected": False, "message": _CALLBACK_MESSAGES[outcome]}
     status = google_connection_status(principal=connected)
+    accounts = load_accounts(principal)
+    used = accounts.by_id(connected.account) if connected is not None else None
     return {
         "state": str(status.get("state")),
         "connected": bool(status.get("connected")),
         "granted_capabilities": list(status.get("granted_capabilities", [])),
+        **(
+            {"connected_account": {"label": used.label, "email": used.email}}
+            if used is not None and accounts.registered
+            else {}
+        ),
         "message": "Google Workspace connected. List tools again to see the newly granted services.",
     }
 

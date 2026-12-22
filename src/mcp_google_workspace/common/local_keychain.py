@@ -14,7 +14,8 @@ instructions to configure ``MCP_TOKEN_ENCRYPTION_KEY`` explicitly instead of
 silently storing the key beside the ciphertext it protects.
 
 Losing the keychain entry (new machine, OS reinstall) only means the saved
-Google grants can no longer be decrypted: the user reconnects Google once.
+Google grants can no longer be decrypted: the connection status says
+``reauth_required`` and the user reconnects Google once.
 
 HTTP deployments never use this module; they receive key rings from the
 operator's secret management (``MCP_SECRET_FILE`` / ``MCP_TOKEN_ENCRYPTION_KEYS``).

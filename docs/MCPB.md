@@ -32,6 +32,8 @@ The entrypoint adds:
 
 The bundle asks for no encryption key. On first use it generates a Fernet key and stores it in the OS keychain (service `mcp-google-workspace`, account `token-encryption-key`) through `keyring`: Windows Credential Manager, macOS Keychain, or the Linux Secret Service. Encrypted Google tokens stay in `user_token_dir`; the key never touches disk. Without a secure keychain backend the server refuses to start and asks for `MCP_TOKEN_ENCRYPTION_KEY` in its environment. Deleting the keychain entry forces a one-time Google reconnect.
 
+Another program that embeds this server can use the same `user_token_dir` with its own key. Each then keeps its own sign-in: a file that this server's key does not open is left untouched, and this server stores its sign-in beside it with a fingerprint of its key in the file name. Before this was added, connecting in one program replaced the other's sign-in.
+
 ## User Configuration Mapped By The Manifest
 
 The MCPB manifest exposes these settings through the host UI and passes them into the local process as environment variables:
