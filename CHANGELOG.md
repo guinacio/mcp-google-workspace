@@ -36,6 +36,14 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 - **Finished task results are kept for 1 hour** (was 15 minutes), unless
   `FASTMCP_DOCKET_EXECUTION_TTL` is set.
 
+### Fixed
+
+- `gmail_save_draft` with `thread_id` passes over emoji reactions when it chooses
+  the message to answer. A draft that answered a reaction was saved but not
+  visible in Gmail's conversation view (#83).
+- The 2.2.0 section below now lists the changes merged between 2.1.0 and 2.2.0
+  that it had left out, including changed response keys (#81).
+
 ## 2.3.0 — 2026-12-21
 
 A minor release: the server asks fewer questions by default, a local install
@@ -125,13 +133,50 @@ Fixed).
 ## 2.2.0 — 2026-11-27
 
 A minor release: the confirmation asked before an e-mail is sent now shows the
-whole message. No tool, parameter or response key changed; the descriptions of
-the three send tools say what the confirmation shows. `dnspython` is updated to
-2.9.2 for CVE-2026-128089. Upgrading needs no reconnect: scopes, the token
-store, the upload store and the operation records are unchanged.
+whole message, and the server can run on Prefect Horizon. **Some Drive and Gmail
+results changed their keys, and tool search is now off by default** (see
+Changed). No tool was added, renamed or removed. `dnspython` is updated to 2.9.2
+for CVE-2026-128089. Upgrading needs no reconnect: scopes, the token store, the
+upload store and the operation records are unchanged.
+
+_Corrected after 2.3.0: this section first described only the send confirmations
+and `dnspython`, and said that no parameter or response key had changed._
+
+### Added
+
+- **Prefect Horizon entrypoint** (`horizon_server.py`): serves a single owner
+  behind Horizon's authentication; see "Prefect Horizon" in the README.
+- **Google consent from a pasted callback URL.** `connect_google_workspace`
+  takes an optional `authorization_response`, for a gateway that blocks the
+  callback route. Its result can carry `if_callback_blocked` and `message`.
+- `selected` on each calendar of `calendar_get_calendar_context`: whether it is
+  shown in Google Calendar.
+- `MCP_PREFAB_RENDERER=cdn` serves the upload picker's renderer from jsDelivr, for
+  gateways that cannot carry the bundled one. The default stays `bundled`.
+- **MCP Server Card** (experimental) at `GET /mcp/server-card` on HTTP deployments.
+- `serverInfo` carries a title, description, website and icon. The upload picker
+  declares invocation labels and `openai/widgetDescription`. Views declare
+  `_meta.ui.domain` when `MCP_HTTP_BASE_URL` or `MCP_APP_DOMAIN` gives an HTTPS
+  origin.
 
 ### Changed
 
+- **Normalized Drive and Gmail results.** `drive_list_drives`,
+  `drive_update_drive`, `drive_list_permissions`, `drive_share_file`,
+  `gmail_list_labels`, `gmail_manage_labels`, `gmail_list_drafts` with a
+  `draft_id`, `gmail_save_draft`, `gmail_manage_filters`,
+  `gmail_manage_forwarding` and `gmail_manage_vacation` return snake_case keys
+  in place of Google's objects, with `null` for a field Google did not return.
+- **Tool search is opt-in.** `MCP_TOOL_SEARCH` defaults to `off` (was `auto`), so
+  every client gets the complete catalog. `search_tools` and `call_tool` carry
+  annotations when it is on.
+- **Gemini image models.** The default is `gemini-3.1-flash-image`, and the
+  allowed set is the generally available family. The `*-image-preview` IDs Google
+  shut down and `gemini-2.5-flash-image` are no longer offered; a model set as the
+  deployment default is still accepted.
+- Input bounds and patterns are part of the published schemas, so an out-of-range
+  value fails with an error naming the parameter. The result fields of 13 tools
+  are described in their output schemas.
 - **Send confirmations show the whole e-mail.** The consent text of
   `gmail_send_draft` now reads the draft in full and shows its attachments
   (names and sizes) and its body; before, it showed recipients and subject
@@ -143,6 +188,15 @@ store, the upload store and the operation records are unchanged.
   cannot be read is said to be unreadable, with its body unknown. The
   descriptions of the three tools say what the confirmation shows. A host that
   cuts the confirmation message short shows only the start of a long body.
+
+### Fixed
+
+- `connect_google_workspace` declared `state` as an object, while local mode
+  returns a string, so a validating client could reject the result.
+
+### Security
+
+- `dnspython` 2.9.2 (CVE-2026-128089).
 
 ## 2.1.0 — 2026-11-04
 
