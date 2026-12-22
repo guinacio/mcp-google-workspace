@@ -29,9 +29,19 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
   Skills extension (`io.modelcontextprotocol/skills`, SEP-2640) and as
   `skill://` resources. They cover the order of calls, the choice between tools
   and Google's request formats; no tool depends on them.
+- **Plugin zip.** `scripts/build_mcpb.py` also builds a zip for Claude's
+  **Upload plugin**, for Cowork and Claude Code. The plugin starts from the
+  locked production dependencies only.
 
 ### Changed
 
+- **One click to approve.** The server's questions no longer have a checkbox to
+  tick before accepting: accepting the form is the approval. Accepting with the
+  box unticked used to cancel the action and report that the user declined. The
+  form now has one optional choice, `decision` (`Approve` by default, or
+  `Do not approve`). Answers with the earlier `value` or `confirm` boolean still
+  work. A question left open across the upgrade is refused with
+  `confirmation_invalid`; call the tool again.
 - **Only slow tools run as background tasks.** With a client that supports the
   Tasks extension, `docs_batch_update_document`, `sheets_batch_update_spreadsheet`,
   `slides_batch_update_presentation`, `forms_batch_update_form` and

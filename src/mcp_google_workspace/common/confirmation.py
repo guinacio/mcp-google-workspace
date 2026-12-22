@@ -13,7 +13,7 @@ picks one branch:
   second round verifies the continuation and the answer and only then lets
   the site proceed. Nothing is mutated on the asking round.
 * **Handshake-era (legacy) requests.** Imperative ``ctx.elicit`` with the same
-  schemas as before (``bool``, or an explicit ``confirm`` checkbox).
+  form.
 * **Anything else** (no elicitation capability, unknown protocol version, no
   request at all): fail closed with ``confirmation_required``; the gate adds
   the ``prepare_workspace_action`` next step. Unavailable confirmation is
@@ -42,7 +42,7 @@ request-state key ring. The claims bind:
 ``sub``     the ``(issuer, subject)`` principal digest (local stdio: the trusted
             local principal)
 ``iat``/``exp`` issue time and expiry (``MCP_CONFIRMATION_TTL_SECONDS``)
-``kind``    which answer schema was asked (``value`` or ``confirm``)
+``kind``    which answer form was asked (:data:`ANSWER_KIND`)
 
 On the wire FastMCP additionally seals the whole string with the
 ``RequestStateSecurity`` key ring (AES-GCM, request/target/principal binding);
@@ -78,6 +78,7 @@ import time
 from typing import Any, Final, Literal
 
 import mcp_types
+import pydantic
 from cryptography.hazmat.primitives.hashes import SHA256
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from fastmcp import Context
@@ -117,14 +118,57 @@ _MAC_INFO: Final[bytes] = b"mcp-google-workspace/confirmation-continuation/v1"
 _FUTURE_SKEW_SECONDS: Final[int] = 60
 _MIN_KEY_BYTES: Final[int] = 32
 
-AnswerKind = Literal["value", "confirm"]
+#: Answer form named in the continuation; one sealed for another form is refused.
+ANSWER_KIND: Final[str] = "decision"
+APPROVE: Final[str] = "Approve"
+DO_NOT_APPROVE: Final[str] = "Do not approve"
 
 
-@dataclass
-class Confirmation:
-    """Elicitation schema with an explicit ``confirm`` checkbox (send/reply)."""
+class Decision(pydantic.BaseModel):
+    """The confirmation form: accepting it is the approval.
 
-    confirm: bool
+    One optional choice that starts on "Approve". A client leaves an untouched
+    optional field out of its answer, or sends the default; both approve, so
+    the client's accept button is the only click. A checkbox cannot do this:
+    an unticked box comes back as ``false``, which is indistinguishable from a
+    refusal. A form without fields would, but some clients render it unusable.
+    """
+
+    decision: Literal["Approve", "Do not approve"] = "Approve"
+
+    model_config = pydantic.ConfigDict(extra="forbid")
+
+    @pydantic.model_validator(mode="before")
+    @classmethod
+    def _read(cls, content: Any) -> Any:
+        if content is None:
+            return {}
+        # Releases up to 2.3 asked with a checkbox named "value" or "confirm";
+        # scripted clients may still answer that way.
+        if isinstance(content, dict) and len(content) == 1:
+            name, value = next(iter(content.items()))
+            if name in ("value", "confirm") and isinstance(value, bool):
+                return {"decision": APPROVE if value else DO_NOT_APPROVE}
+        return content
+
+    @classmethod
+    def __get_pydantic_json_schema__(cls, _core_schema: Any, _handler: Any) -> dict[str, Any]:
+        # Only keywords every protocol version allows; strict clients refuse others.
+        return {
+            "type": "object",
+            "properties": {
+                "decision": {
+                    "type": "string",
+                    "title": "Decision",
+                    "enum": [APPROVE, DO_NOT_APPROVE],
+                    "default": APPROVE,
+                }
+            },
+        }
+
+    @property
+    def approved(self) -> bool:
+        return self.decision == APPROVE
 
 
 # ---------------------------------------------------------------------------
@@ -485,8 +529,6 @@ async def confirm_destructive_action(
     ctx: Context | None,
     action_name: str,
     message: str,
-    *,
-    explicit_confirm_field: bool = False,
 ) -> bool:
     """Gate a consequential action on explicit user confirmation.
 
@@ -509,16 +551,13 @@ async def confirm_destructive_action(
     if era != "task" and not _client_can_elicit(ctx):
         raise ConfirmationRequiredError(action_name, message)
     if era == "legacy":
-        return await _legacy_confirm(ctx, message, explicit_confirm_field)
-    return await _multi_round_confirm(ctx, action_name, message, explicit_confirm_field)
+        return await _legacy_confirm(ctx, message)
+    return await _multi_round_confirm(ctx, action_name, message)
 
 
-async def _legacy_confirm(ctx: Context, message: str, explicit_confirm_field: bool) -> bool:
-    if explicit_confirm_field:
-        response = await ctx.elicit(message, response_type=Confirmation)
-        return response.action == "accept" and bool(getattr(response.data, "confirm", False))
-    answer = await ctx.elicit(message, response_type=bool)
-    return answer.action == "accept" and bool(getattr(answer, "data", False))
+async def _legacy_confirm(ctx: Context, message: str) -> bool:
+    answer = await ctx.elicit(message, response_type=Decision)
+    return answer.action == "accept" and answer.data.approved
 
 
 def _preview_digest(action_name: str, message: str) -> str:
@@ -563,7 +602,6 @@ def _ask(
     message: str,
     *,
     binding: _ToolBinding,
-    kind: AnswerKind,
     principal: str,
     preview: str,
     operation_id: str,
@@ -578,11 +616,11 @@ def _ask(
         "args": binding.digest(),
         "preview": preview,
         "sub": principal,
-        "kind": kind,
+        "kind": ANSWER_KIND,
         "iat": now,
         "exp": now + ttl_seconds,
     }
-    schema = parse_elicit_response_type(Confirmation if kind == "confirm" else bool).schema
+    schema = parse_elicit_response_type(Decision).schema
     request = mcp_types.ElicitRequest(
         params=mcp_types.ElicitRequestFormParams(message=message, requested_schema=schema)
     )
@@ -598,7 +636,6 @@ def _verify_claims(
     *,
     action_name: str,
     binding: _ToolBinding,
-    kind: AnswerKind,
     principal: str,
     preview: str,
 ) -> tuple[str, int]:
@@ -616,7 +653,7 @@ def _verify_claims(
         raise _reject(action_name, "principal_mismatch")
     if claims.get("tool") != binding.tool or claims.get("action") != action_name:
         raise _reject(action_name, "tool_mismatch")
-    if claims.get("kind") != kind:
+    if claims.get("kind") != ANSWER_KIND:
         raise _reject(action_name, "tool_mismatch")
     if not hmac.compare_digest(str(claims.get("args", "")), binding.digest()):
         raise _reject(action_name, "arguments_changed")
@@ -625,9 +662,7 @@ def _verify_claims(
     return operation_id, expires - now
 
 
-def _read_answer(
-    responses: Mapping[str, Any] | None, *, action_name: str, kind: AnswerKind
-) -> bool:
+def _read_answer(responses: Mapping[str, Any] | None, *, action_name: str) -> bool:
     if not responses or REQUEST_KEY not in responses:
         raise _reject(action_name, "missing_answer")
     answer = responses[REQUEST_KEY]
@@ -637,19 +672,13 @@ def _read_answer(
         return False
     if answer.action != "accept":
         raise _reject(action_name, "wrong_answer_type")
-    content = answer.content
-    field_name = "confirm" if kind == "confirm" else "value"
-    if not isinstance(content, dict) or set(content) != {field_name}:
-        raise _reject(action_name, "wrong_answer_type")
-    value = content[field_name]
-    if not isinstance(value, bool):
-        raise _reject(action_name, "wrong_answer_type")
-    return value
+    try:
+        return Decision.model_validate(answer.content).approved
+    except pydantic.ValidationError:
+        raise _reject(action_name, "wrong_answer_type") from None
 
 
-async def _multi_round_confirm(
-    ctx: Context, action_name: str, message: str, explicit_confirm_field: bool
-) -> bool:
+async def _multi_round_confirm(ctx: Context, action_name: str, message: str) -> bool:
     binding = _BINDING.get()
     if binding is None:
         # Not running inside a guarded tool body: there is nothing to bind the
@@ -661,7 +690,6 @@ async def _multi_round_confirm(
     except (TypeError, ValueError, pydantic_core.PydanticSerializationError):
         LOGGER.warning("confirmation arguments not canonicalizable for action=%s", action_name)
         raise ConfirmationRequiredError(action_name, message) from None
-    kind: AnswerKind = "confirm" if explicit_confirm_field else "value"
     principal = _principal_digest()
     preview = _preview_digest(action_name, message)
     try:
@@ -690,7 +718,6 @@ async def _multi_round_confirm(
             action_name,
             message,
             binding=binding,
-            kind=kind,
             principal=principal,
             preview=preview,
             operation_id=operation_id,
@@ -701,11 +728,10 @@ async def _multi_round_confirm(
         _open_state(state),
         action_name=action_name,
         binding=binding,
-        kind=kind,
         principal=principal,
         preview=preview,
     )
-    accepted = _read_answer(responses, action_name=action_name, kind=kind)
+    accepted = _read_answer(responses, action_name=action_name)
     ref = operation_ref(operation_id)
     outcome = await get_operation_store().claim(
         operation_key(principal, operation_id),
@@ -735,7 +761,7 @@ async def _multi_round_confirm(
 
 
 __all__ = [
-    "Confirmation",
+    "Decision",
     "ConfirmationInputRequired",
     "OperationReplay",
     "REQUEST_KEY",

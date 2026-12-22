@@ -217,17 +217,6 @@ def confirmation_operation(tool: str, arguments: dict[str, Any]) -> str:
     return trigger.action
 
 
-def explicit_confirm(tool: str, arguments: dict[str, Any]) -> bool:
-    """Whether the call asks with the explicit ``confirm`` checkbox (sends)."""
-    from mcp_google_workspace.common.consent import classify
-
-    trigger = classify(tool, arguments).trigger
-    return trigger is not None and trigger.explicit_confirm
-
-
-# Sites whose confirmation uses the explicit ``confirm`` checkbox schema.
-EXPLICIT_CONFIRM_SITES = {"gmail_send_email", "gmail_reply", "gmail_send_draft"}
-
 OPTIONAL_FLAGS = ("ENABLE_APPS_DASHBOARD", "ENABLE_CHAT", "ENABLE_GEMINI", "ENABLE_KEEP", "ENABLE_MEET")
 #: Environment for a composition that serves every table tool and asks about every row.
 FULL_TABLE_ENV = {"ENABLE_CHAT": "true", "ENABLE_KEEP": "true", "ENABLE_MEET": "true", "MCP_TOOL_TIER": "extended",
@@ -235,7 +224,7 @@ FULL_TABLE_ENV = {"ENABLE_CHAT": "true", "ENABLE_KEEP": "true", "ENABLE_MEET": "
 
 
 def answer_field(result: mcp_types.InputRequiredResult) -> str:
-    """The single boolean property the asked elicitation schema declares."""
+    """The single property the asked elicitation schema declares."""
     assert result.input_requests is not None
     request = result.input_requests["confirm"]
     assert isinstance(request, mcp_types.ElicitRequest)
@@ -244,7 +233,7 @@ def answer_field(result: mcp_types.InputRequiredResult) -> str:
     return next(iter(properties))
 
 
-def answer(result: mcp_types.InputRequiredResult, action: str, value: Any = True) -> dict[str, Any]:
+def answer(result: mcp_types.InputRequiredResult, action: str, value: Any = "Approve") -> dict[str, Any]:
     """``inputResponses`` answering the adapter's single confirmation request."""
     if action != "accept":
         return {"confirm": mcp_types.ElicitResult(action=action)}  # type: ignore[arg-type]

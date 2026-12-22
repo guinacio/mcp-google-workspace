@@ -657,6 +657,10 @@
             "additionalProperties": false,
             "description": "Server-issued dashboard view handle and its current state revision.",
             "properties": {
+              "account": {
+                "description": "Its Google account.",
+                "type": "string"
+              },
               "expires_at": {
                 "description": "Unix time (seconds) when the view expires unless it is used again.",
                 "type": "integer"
@@ -1085,6 +1089,10 @@
             "additionalProperties": false,
             "description": "Server-issued dashboard view handle and its current state revision.",
             "properties": {
+              "account": {
+                "description": "Its Google account.",
+                "type": "string"
+              },
               "expires_at": {
                 "description": "Unix time (seconds) when the view expires unless it is used again.",
                 "type": "integer"
@@ -1199,6 +1207,10 @@
             "additionalProperties": false,
             "description": "Server-issued dashboard view handle and its current state revision.",
             "properties": {
+              "account": {
+                "description": "Its Google account.",
+                "type": "string"
+              },
               "expires_at": {
                 "description": "Unix time (seconds) when the view expires unless it is used again.",
                 "type": "integer"
@@ -1346,6 +1358,10 @@
             "additionalProperties": false,
             "description": "Server-issued dashboard view handle and its current state revision.",
             "properties": {
+              "account": {
+                "description": "Its Google account.",
+                "type": "string"
+              },
               "expires_at": {
                 "description": "Unix time (seconds) when the view expires unless it is used again.",
                 "type": "integer"
@@ -1529,6 +1545,10 @@
             "additionalProperties": false,
             "description": "Server-issued dashboard view handle and its current state revision.",
             "properties": {
+              "account": {
+                "description": "Its Google account.",
+                "type": "string"
+              },
               "expires_at": {
                 "description": "Unix time (seconds) when the view expires unless it is used again.",
                 "type": "integer"
@@ -1678,6 +1698,10 @@
             "additionalProperties": false,
             "description": "Server-issued dashboard view handle and its current state revision.",
             "properties": {
+              "account": {
+                "description": "Its Google account.",
+                "type": "string"
+              },
               "expires_at": {
                 "description": "Unix time (seconds) when the view expires unless it is used again.",
                 "type": "integer"
@@ -1861,6 +1885,10 @@
             "additionalProperties": false,
             "description": "Server-issued dashboard view handle and its current state revision.",
             "properties": {
+              "account": {
+                "description": "Its Google account.",
+                "type": "string"
+              },
               "expires_at": {
                 "description": "Unix time (seconds) when the view expires unless it is used again.",
                 "type": "integer"
@@ -2008,6 +2036,10 @@
             "additionalProperties": false,
             "description": "Server-issued dashboard view handle and its current state revision.",
             "properties": {
+              "account": {
+                "description": "Its Google account.",
+                "type": "string"
+              },
               "expires_at": {
                 "description": "Unix time (seconds) when the view expires unless it is used again.",
                 "type": "integer"

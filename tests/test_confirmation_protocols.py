@@ -56,9 +56,7 @@ from contracts.confirmation_sites import (  # noqa: E402
     TASK_SITES,
     GoogleRecorder,
     answer,
-    answer_field,
     confirmation_operation,
-    explicit_confirm,
     mutations,
 )
 
@@ -201,9 +199,17 @@ def test_modern_ask_round_returns_input_required_before_any_mutation(
     assert isinstance(request, mcp_types.ElicitRequest)
     assert request.params.mode == "form"
     assert request.params.message
-    expected_field = "confirm" if explicit_confirm(tool, arguments) else "value"
-    assert answer_field(first) == expected_field
-    assert request.params.requested_schema["properties"][expected_field]["type"] == "boolean"
+    assert request.params.requested_schema == {
+        "type": "object",
+        "properties": {
+            "decision": {
+                "type": "string",
+                "title": "Decision",
+                "enum": ["Approve", "Do not approve"],
+                "default": "Approve",
+            }
+        },
+    }
 
 
 @pytest.mark.parametrize(("tool", "arguments"), CONFIRMATION_SITES, ids=SITE_IDS)
@@ -259,7 +265,7 @@ async def _invoke(
             raise RuntimeError("the user closed the dialog without answering")
         if answer_with != "accept":
             return ElicitResult(action=answer_with)  # type: ignore[arg-type]
-        return {name: True for name in params.requested_schema.get("properties", {})}
+        return {}  # the form accepted untouched: one click
 
     kwargs: dict[str, Any] = {} if answer_with is None else {"elicitation_handler": handler}
     async with Client(server, mode=mode, **kwargs) as client:  # type: ignore[arg-type]
@@ -449,6 +455,24 @@ def test_prepare_and_elicitation_show_the_same_preview(
     assert mutations(google_calls) == []
 
 
+@pytest.mark.parametrize("mode", ["auto", "legacy"])
+@pytest.mark.parametrize(("field", "value"), [("value", True), ("confirm", True), ("value", False), ("confirm", False)])
+def test_checkbox_answers_of_earlier_releases_still_work(
+    workspace: FastMCP, google_calls: list[str], mode: str, field: str, value: bool
+) -> None:
+    async def handler(_message: str, _type: Any, _params: Any, _context: Any) -> Any:
+        return ElicitResult(action="accept", content={field: value})
+
+    async def run() -> Any:
+        async with Client(workspace, mode=mode, elicitation_handler=handler) as client:  # type: ignore[arg-type]
+            arguments = {"person_name": "people/c1"}
+            return await client.call_tool("people_delete_contact", arguments, raise_on_error=False)
+
+    result = anyio.run(run)
+    assert result.is_error is False, result.content
+    assert bool(mutations(google_calls)) is value
+
+
 @pytest.mark.parametrize("answer_with", ["accept", "decline"])
 @pytest.mark.parametrize(("tool", "arguments"), CONFIRMATION_SITES[:6], ids=SITE_IDS[:6])
 def test_a_client_that_can_ask_is_still_asked_when_it_commits(
@@ -467,7 +491,7 @@ def test_a_client_that_can_ask_is_still_asked_when_it_commits(
         prompts.append(message)
         if answer_with != "accept":
             return ElicitResult(action="decline")
-        return {name: True for name in params.requested_schema.get("properties", {})}
+        return {}  # the form accepted untouched: one click
 
     async def run() -> tuple[Any, Any]:
         async with Client(workspace, elicitation_handler=handler) as client:
@@ -537,7 +561,7 @@ def test_task_mode_call_parks_for_consent(
         prompts.append(message)
         if answer_with != "accept":
             return ElicitResult(action="decline")
-        return {name: True for name in params.requested_schema.get("properties", {})}
+        return {}  # the form accepted untouched: one click
 
     async def run() -> Any:
         async with Client(workspace, elicitation_handler=handler) as client:

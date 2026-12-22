@@ -143,8 +143,6 @@ class Trigger:
     when: Callable[[Arguments], bool]
     #: The predicate in words (docs, contract tests).
     condition: str
-    #: Ask with an explicit ``confirm`` checkbox instead of a yes/no value.
-    explicit_confirm: bool = False
     #: Whether the call is also asked about in the default ``essential`` mode:
     #: it invites guests, posts to Chat, opens access, or destroys what cannot
     #: be recovered. ``_never`` marks everyday changes, and the mail sends the
@@ -764,13 +762,13 @@ def _write(*, idempotent: bool = False) -> ToolPolicy:
 
 
 def _always_ask(
-    action: str, preview: Renderer, *, idempotent: bool, explicit: bool = False,
+    action: str, preview: Renderer, *, idempotent: bool,
     essential: Callable[[Arguments], bool] = _always,
 ) -> ToolPolicy:
     return ToolPolicy(
         "write",
         idempotent=idempotent,
-        triggers=(Trigger(action, _always, "always", explicit_confirm=explicit, essential=essential),),
+        triggers=(Trigger(action, _always, "always", essential=essential),),
         preview=preview,
     )
 
@@ -896,15 +894,15 @@ CONSENT_TABLE: Final[dict[str, ToolPolicy]] = {
         "write",
         idempotent=False,
         triggers=(
-            Trigger("reply_all_email", lambda a: a.get("reply_all") is True, "reply_all true", explicit_confirm=True, essential=_never),
-            Trigger("reply_email", _always, "always (reply_all false)", explicit_confirm=True, essential=_never),
+            Trigger("reply_all_email", lambda a: a.get("reply_all") is True, "reply_all true", essential=_never),
+            Trigger("reply_email", _always, "always (reply_all false)", essential=_never),
         ),
         preview=_reply_preview,
     ),
     "gmail_save_draft": _write(),
     "gmail_search_emails": READ,
-    "gmail_send_draft": _always_ask("send_draft", _send_draft_preview, idempotent=False, explicit=True, essential=_never),
-    "gmail_send_email": _always_ask("send_email", _send_email_preview, idempotent=False, explicit=True, essential=_never),
+    "gmail_send_draft": _always_ask("send_draft", _send_draft_preview, idempotent=False, essential=_never),
+    "gmail_send_email": _always_ask("send_email", _send_email_preview, idempotent=False, essential=_never),
     # --- calendar -------------------------------------------------------------
     "calendar_create_event": ToolPolicy(
         "write",
@@ -1348,9 +1346,7 @@ async def enforce_consent(call: CallBinding, ctx: Context | None) -> dict[str, A
     from .errors import ConfirmationRequiredError
 
     try:
-        accepted = await confirm_destructive_action(
-            ctx, trigger.action, preview, explicit_confirm_field=trigger.explicit_confirm
-        )
+        accepted = await confirm_destructive_action(ctx, trigger.action, preview)
     except ConfirmationInputRequired:
         raise  # the multi-round-trip ask itself
     except ConfirmationRequiredError:
