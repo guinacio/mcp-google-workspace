@@ -99,7 +99,7 @@ def _exchange(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     monkeypatch.setattr(
         google_oauth,
         "google_connection_status",
-        lambda: {"state": "connected", "connected": True, "granted_capabilities": ["gmail"]},
+        lambda **_: {"state": "connected", "connected": True, "granted_capabilities": ["gmail"]},
     )
     return codes
 

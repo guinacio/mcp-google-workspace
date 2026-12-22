@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from . import __version__
 from .apps import apps_mcp, mount_apps_dashboard
+from .common.account_routing import AccountMiddleware
 from .common.component_annotations import apply_default_tool_annotations
 from .common.confirmation import REQUEST_STATE_AUDIENCE, build_request_state_security
 from .common.errors import RecoverableToolError, StructuredToolErrorMiddleware
@@ -116,6 +117,8 @@ workspace_mcp = FastMCP(
     instructions=(
         "Unified Google Workspace MCP server with Gmail, Calendar, Drive, Docs, Sheets, "
         "Tasks, People, Forms, Slides, and optional Meet/Keep/Chat/Gemini integrations. "
+        "A user can connect several Google accounts, each with a label such as Personal or Work: "
+        "see connect_google_workspace. "
         "Skills on this server (skills/list, or the skill:// resources) explain setup and the common "
         "email, scheduling, Drive and document workflows."
     ),
@@ -138,6 +141,7 @@ workspace_mcp.add_middleware(StructuredToolErrorMiddleware())
 # non-repeatable Google call may have been applied becomes outcome_unknown.
 workspace_mcp.add_middleware(OperationOutcomeMiddleware())
 workspace_mcp.add_middleware(ProductionControlMiddleware())
+workspace_mcp.add_middleware(AccountMiddleware())
 workspace_mcp.add_middleware(CapabilityCatalogMiddleware())
 workspace_mcp.add_middleware(TaskConsentMiddleware())
 workspace_mcp.add_middleware(ResourceHandleMiddleware())

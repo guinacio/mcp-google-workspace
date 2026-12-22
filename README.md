@@ -105,12 +105,25 @@ Mounted secret document:
 
 Reads accept retained keys and rewrite ciphertext with the active key. Remove an old key only after a rotation/restore drill confirms all durable records have been rewritten.
 
+### Several Google accounts
+
+One account needs no label and works as described above. To use more, tell the assistant which accounts you have; it asks what to call each ("Personal", "Work", or anything else) and connects them one at a time with `connect_google_workspace(account="Work")`. An account connected earlier stays connected, and `update_google_account` gives it a label or makes it the default. While the Google Cloud app is in Testing, add every account as a test user first.
+
+Every tool that works on Google data takes `account`, a label or an address. With two or more accounts:
+
+- A read without `account` uses the default account, and its result says so.
+- A call that changes something must name the account. Without it nothing runs, and the error lists the accounts so the assistant can repeat the call with the right one. You are not asked.
+- A confirmation shows the account it is for, and an approval for one account never covers another.
+- The server checks who actually signed in, so choosing the wrong account in the browser does not store it under another account's label.
+
+Each account has its own encrypted grant. Resources and prompts use the default account. Results name the account used in `google_account`. The server announces a new tool list when the accounts change; a client that ignores this shows the old account names until it lists the tools again, but can already pass `account`.
+
 ### Tool tiers
 
 `MCP_TOOL_TIER` selects how much of the catalog is published:
 
-- `core` (default): the everyday tools of every core service (82 tools).
-- `extended`: core plus the raw `*_batch_update_*` tools for Docs, Sheets, Slides and Forms, the Gmail settings tools (`gmail_manage_filters`, `gmail_manage_forwarding`, `gmail_manage_vacation`), `drive_update_drive` and `get_mcp_apps_diagnostics` (91 tools).
+- `core` (default): the everyday tools of every core service (83 tools).
+- `extended`: core plus the raw `*_batch_update_*` tools for Docs, Sheets, Slides and Forms, the Gmail settings tools (`gmail_manage_filters`, `gmail_manage_forwarding`, `gmail_manage_vacation`), `drive_update_drive` and `get_mcp_apps_diagnostics` (92 tools).
 - `complete`: extended plus every optional integration below (Apps dashboard, Chat, Keep, Meet, and Gemini when `GEMINI_API_KEY` is set) unless its `ENABLE_*` flag is explicitly `false`.
 
 Tools above the active tier are not registered: they are absent from `tools/list`, a call to one is an unknown tool, and `prepare_workspace_action` does not offer them. `format: raw` on `sheets_get_spreadsheet`, `slides_read_presentation` and `forms_get_form` (Google's resource unchanged, to read before a raw batch update) also needs `extended` or `complete`; under `core` it fails with `invalid_input`. `get_google_connection_status` reports the active tier under `server.tool_tier`.
@@ -332,7 +345,7 @@ gh attestation verify \
 
 ## Notable MCP tools
 
-The catalog is organised around tasks rather than Google API methods: one tool per job, with typed parameters, and an `action` enum where a resource has several operations. The default `core` tier publishes 82 tools (80 for the model plus two app-only upload callbacks); see [Tool tiers](#tool-tiers) for the rest.
+The catalog is organised around tasks rather than Google API methods: one tool per job, with typed parameters, and an `action` enum where a resource has several operations. The default `core` tier publishes 83 tools (81 for the model plus two app-only upload callbacks); see [Tool tiers](#tool-tiers) for the rest.
 
 Gmail (namespaced as `gmail_*` in composed server):
 

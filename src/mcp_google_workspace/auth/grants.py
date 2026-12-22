@@ -25,7 +25,8 @@ from typing import Final
 
 from google.oauth2.credentials import Credentials
 
-from .identity import Principal, current_principal
+from .accounts import google_principal
+from .identity import Principal
 
 #: Namespaces whose tools need no Google capability (local infrastructure).
 INFRASTRUCTURE_NAMESPACES: Final[frozenset[str]] = frozenset({"uploads", "apps"})
@@ -36,6 +37,7 @@ ALWAYS_AVAILABLE_TOOLS: Final[frozenset[str]] = frozenset(
         "connect_google_workspace",
         "get_google_connection_status",
         "disconnect_google_workspace",
+        "update_google_account",
         "get_mcp_apps_diagnostics",
         "search_workspace",
         "resolve_workspace_resource",
@@ -82,10 +84,10 @@ def _parse_capabilities(credentials_json: str) -> frozenset[str]:
 
 
 def read_grant(principal: Principal | None = None) -> GrantSnapshot:
-    """Read the principal's stored grant now (blocking storage I/O)."""
+    """Read the grant of the call's Google account now (blocking storage I/O)."""
     from .google_auth import get_token_store
 
-    principal = principal or current_principal()
+    principal = principal or google_principal()
     credentials_json = get_token_store().load_credentials_json(principal)
     if credentials_json is None:
         return GrantSnapshot(principal.storage_key, None, frozenset())
@@ -108,7 +110,6 @@ async def read_grant_async(principal: Principal | None = None) -> GrantSnapshot:
     """:func:`read_grant` off the event loop."""
     from ..common.async_ops import run_blocking
 
-    principal = principal or current_principal()
     return await run_blocking(read_grant, principal)
 
 

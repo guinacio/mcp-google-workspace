@@ -36,7 +36,7 @@ def test_explicit_connect_tool_uses_local_loopback_flow_without_http_settings(
         "action": None,
     }
     monkeypatch.delenv("MCP_GOOGLE_OAUTH_REDIRECT_URL", raising=False)
-    monkeypatch.setattr(google_oauth, "connect_local_google_account", lambda capabilities: expected)
+    monkeypatch.setattr(google_oauth, "connect_local_google_account", lambda capabilities, account: expected)
 
     async def call_connect():
         async with Client(server) as client:
@@ -58,7 +58,7 @@ def test_local_connect_grants_full_enabled_catalog_once(monkeypatch) -> None:
     monkeypatch.setattr(
         google_oauth,
         "google_connection_status",
-        lambda: {
+        lambda **_: {
             "state": "connected",
             "connected": True,
             "granted_capabilities": ["calendar", "gmail"],
@@ -137,6 +137,9 @@ def test_local_oauth_requests_all_enabled_scopes_once(monkeypatch, tmp_path) -> 
     captured: list[list[str]] = []
 
     class EmptyStore:
+        def load_accounts_json(self, principal):
+            return None
+
         def load_credentials_json(self, principal):
             return None
 
