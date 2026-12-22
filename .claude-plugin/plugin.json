@@ -1,7 +1,7 @@
 {
   "name": "google-workspace",
   "description": "Gmail, Calendar, Drive, Docs, Sheets, Slides, Forms, Tasks and Contacts for Claude via MCP",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "author": {
     "name": "guinacio",
     "url": "https://github.com/guinacio"
