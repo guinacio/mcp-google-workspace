@@ -32,6 +32,12 @@ the helper. The resource declares no `_meta.ui.csp`: the single-file bundle inli
 styles and loads no fonts or other external resources, so the host's restrictive default CSP
 applies.
 
+`_meta.ui.domain` (the sandbox origin) is declared only when `MCP_APP_DOMAIN` is set, because each
+host defines its own format and Claude shows an error for a value that is not its own: ChatGPT
+takes an HTTPS origin, Claude the
+[hash of the connector URL](https://claude.com/docs/connectors/building/mcp-apps/getting-started#set-ui-domain-for-claude)
+under `claudemcpcontent.com`. Leave it unset unless a host requires it.
+
 ### Tool visibility
 
 `_meta.ui.visibility` is a host hint. Some hosts ignore it, so the server authorizes every call
