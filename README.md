@@ -109,14 +109,14 @@ Reads accept retained keys and rewrite ciphertext with the active key. Remove an
 
 One account needs no label and works as described above. To use more, tell the assistant which accounts you have; it asks what to call each ("Personal", "Work", or anything else) and connects them one at a time with `connect_google_workspace(account="Work")`. An account connected earlier stays connected, and `update_google_account` gives it a label or makes it the default. While the Google Cloud app is in Testing, add every account as a test user first.
 
-With two or more accounts, every tool that works on Google data takes `account`, a label or an address:
+Every tool that works on Google data takes `account`, a label or an address. With two or more accounts:
 
 - A read without `account` uses the default account, and its result says so.
 - A call that changes something must name the account. Without it nothing runs, and the error lists the accounts so the assistant can repeat the call with the right one. You are not asked.
 - A confirmation shows the account it is for, and an approval for one account never covers another.
 - The server checks who actually signed in, so choosing the wrong account in the browser does not store it under another account's label.
 
-Each account has its own encrypted grant. Resources and prompts use the default account. A client that caches the tool list shows `account` in the schemas after it lists the tools again; calls accept it right away.
+Each account has its own encrypted grant. Resources and prompts use the default account. Results name the account used in `google_account`. The server announces a new tool list when the accounts change; a client that ignores this shows the old account names until it lists the tools again, but can already pass `account`.
 
 ### Tool tiers
 

@@ -363,6 +363,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "add_meet_link": {
             "default": false,
             "description": "True creates a new Google Meet link for the event, returned as the event's meeting_url.",
@@ -622,6 +626,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "calendar_id": {
             "default": "primary",
             "description": "Calendar ID: 'primary' for the user's main calendar, or an ID from calendar_get_calendar_context's calendars (often an email address).",
@@ -692,6 +700,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "granularity_minutes": {
             "default": 15,
             "description": "Minutes between candidate start times inside a free period, 5 to 240.",
@@ -810,6 +822,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "include_calendars": {
             "default": true,
             "description": "Also list every calendar in the user's calendar list (all pages). False returns only the clock and time zone, with calendars null, and skips that lookup.",
@@ -920,6 +936,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "days": {
             "default": 7,
             "description": "Length of the window in days, starting now.",
@@ -1102,6 +1122,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "calendar_id": {
             "default": "primary",
             "description": "Calendar ID: 'primary' for the user's main calendar, or an ID from calendar_get_calendar_context's calendars (often an email address).",
@@ -1181,6 +1205,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "calendar_id": {
             "default": "primary",
             "description": "Calendar ID: 'primary' for the user's main calendar, or an ID from calendar_get_calendar_context's calendars (often an email address).",
@@ -1278,6 +1306,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "calendar_id": {
             "default": "primary",
             "description": "Calendar ID: 'primary' for the user's main calendar, or an ID from calendar_get_calendar_context's calendars (often an email address).",
@@ -1507,6 +1539,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "add": {
             "description": "Files to attach, each {file_url, title, mime_type, icon_link, file_id}; a file whose file_url is already attached is skipped. Google allows at most 25 attachments per event.",
             "items": {
@@ -1634,6 +1670,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "add_meet_link": {
             "default": false,
             "description": "True creates a new Google Meet link for the event, replacing any conference it has; false leaves its conferencing unchanged.",
@@ -2169,6 +2209,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "document_id": {
             "description": "Google Docs document ID: the Drive file ID, also the long ID in the document's URL.",
             "type": "string"
@@ -2236,6 +2280,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "title": {
             "description": "Title of the new document, also used as its Drive file name.",
             "type": "string"
@@ -2309,6 +2357,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "document_id": {
             "description": "Google Docs document ID: the Drive file ID, also the long ID in the document's URL, from drive_list_files, search_workspace or docs_create_document.",
             "type": "string"
@@ -2440,6 +2492,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "contains_text": {
             "description": "Exact text to find; every occurrence is replaced.",
             "type": "string"
@@ -2520,6 +2576,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "description": {
             "description": "Optional description to set on the new copy.",
             "type": "string"
@@ -2589,6 +2649,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "name": {
             "description": "Folder name as shown in Drive; Drive allows duplicate names.",
             "type": "string"
@@ -2650,6 +2714,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "delete_mode": {
             "default": "trash",
             "description": "'trash' moves the file to Drive's trash, where it can be restored; 'permanent' deletes it irreversibly after asking the user to confirm.",
@@ -2722,6 +2790,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "acknowledge_abuse": {
             "default": false,
             "description": "Download a stored file even though Google flagged it as malware or abusive; Google allows this only for the file's owner or an organizer of its shared drive.",
@@ -2810,6 +2882,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "file_id": {
             "description": "Drive file ID: the id field of Drive and search_workspace results, or the long ID in a Drive, Docs, Sheets or Slides URL.",
             "type": "string"
@@ -2863,6 +2939,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "drive_id": {
             "description": "Return only this shared drive, as a one-item list; page_size, page_token and query are ignored when it is given. Omit to list the user's shared drives.",
             "type": "string"
@@ -3056,6 +3136,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "drive_id": {
             "description": "Shared drive ID from drive_list_drives: search only that shared drive. Omit to search My Drive, files shared with the user and every shared drive they belong to.",
             "type": "string"
@@ -3324,6 +3408,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "file_id": {
             "description": "Drive file ID: the id field of Drive and search_workspace results, or the long ID in a Drive, Docs, Sheets or Slides URL.",
             "type": "string"
@@ -3484,6 +3572,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "add_parent_ids": {
             "description": "Destination folder ID (or a shared drive ID for its top level), as a one-element list.",
             "items": {
@@ -3552,6 +3644,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "file_id": {
             "description": "Drive file ID: the id field of Drive and search_workspace results, or the long ID in a Drive, Docs, Sheets or Slides URL.",
             "type": "string"
@@ -3637,6 +3733,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "allow_file_discovery": {
             "description": "For type 'domain' or 'anyone' only: whether people can find the file by searching instead of needing the link.",
             "type": "boolean"
@@ -3826,6 +3926,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "file_id": {
             "description": "Drive file ID: the id field of Drive and search_workspace results, or the long ID in a Drive, Docs, Sheets or Slides URL.",
             "type": "string"
@@ -3894,6 +3998,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "app_properties": {
             "additionalProperties": true,
             "description": "Private key/value pairs (string values) to add or change, visible only to requests made with this server's OAuth client; keys not listed are kept.",
@@ -3981,6 +4089,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "description": {
             "description": "Description text shown in the Drive details of the new or overwritten file.",
             "type": "string"
@@ -4084,6 +4196,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "document_title": {
             "description": "Name for the form's underlying Drive file; defaults to title when omitted.",
             "type": "string"
@@ -4166,6 +4282,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "form_id": {
             "description": "Google Forms form ID: the Drive file ID, also the long ID in the form's edit URL (not the responder URL).",
             "type": "string"
@@ -4288,6 +4408,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "enrich_questions": {
             "default": true,
             "description": "Label each answer with its question title, which costs one extra read of the form; when false, question repeats the question_id.",
@@ -4385,6 +4509,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "form_id": {
             "description": "Google Forms form ID: the Drive file ID, also the long ID in the form's edit URL (not the responder URL).",
             "type": "string"
@@ -4634,6 +4762,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "max_results": {
             "default": 100,
             "description": "Page size (default 100): history records when resuming from since_history_id, messages on a cold start. Continue with next_page_token.",
@@ -4744,6 +4876,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "dry_run": {
             "default": false,
             "description": "True previews the call instead of running it: nothing is sent to Google and the user is not asked. Returns status 'dry_run', preview, action, count (distinct message IDs; null for a thread_id), requested_count (IDs as given) and consent_required: whether the real call would ask the user to confirm.",
@@ -4826,6 +4962,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "draft_id": {
             "description": "Gmail draft ID, as returned by gmail_save_draft or gmail_list_drafts (not the draft's message ID).",
             "type": "string"
@@ -4883,6 +5023,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "attachment_id": {
             "description": "The attachment's download_id from gmail_read_emails for the same message_id.",
             "type": "string"
@@ -4950,6 +5094,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "max_items": {
             "default": 25,
             "description": "Messages to return. There is no next page: when the window holds more, shorten it or page through gmail_search_emails instead.",
@@ -5098,6 +5246,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "format": {
             "default": "clean",
             "description": "'clean' (default): latest is the newest message's summary plus its cleaned body text, paged at about 8,000 characters (continue with gmail_read_emails and offset=next_offset), and prior_messages gives from, date, subject and snippet of each earlier message. The others return Gmail's raw thread resource under thread: 'full' with every message's headers and base64url-encoded body parts, 'metadata' with headers only, 'minimal' with IDs and labels only.",
@@ -5198,6 +5350,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "draft_id": {
             "description": "Draft ID (the id from this list or from gmail_save_draft) to read one draft in full: its recipients' headers, snippet and, with format 'full', the cleaned body. Paging parameters are ignored when it is given.",
             "type": "string"
@@ -5393,7 +5549,12 @@
       "description": "List every label in the mailbox: system labels (INBOX, SENT, DRAFT, SPAM, TRASH, UNREAD, STARRED, IMPORTANT, CATEGORY_*) and the user's own. The other Gmail tools accept label names directly; use this to see which labels exist, their IDs and types. Returns labels (id, name, type 'system' or 'user', message_list_visibility, label_list_visibility, background_color, text_color) and count.",
       "inputSchema": {
         "additionalProperties": false,
-        "properties": {},
+        "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          }
+        },
         "required": [],
         "type": "object"
       },
@@ -5513,6 +5674,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "action": {
             "description": "'create' adds a user label (needs name); 'update' renames it or changes its visibility or color (needs label; omitted fields keep their values); 'delete' removes it after the user confirms.",
             "enum": [
@@ -5669,6 +5834,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "add_labels": {
             "description": "Labels to add. Label names as shown in Gmail (e.g. 'Clients/Acme') or label IDs; system labels such as STARRED, IMPORTANT or INBOX are matched case-insensitively. An unknown or ambiguous name fails with not_found and the candidate labels; no label is created.",
             "items": {
@@ -5777,6 +5946,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "format": {
             "default": "clean",
             "description": "Body detail: 'metadata' omits the body; 'preview' returns the first 1,000 characters of the cleaned body text; 'clean' returns the cleaned body text in pages of about 8,000 characters; 'full' returns the whole cleaned body unpaged plus the original text/plain part (text_body), the raw date header, internal_date and history_id under details and, with include_html, the HTML part.",
@@ -5883,6 +6056,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "attachments": {
             "description": "Files to attach, each with exactly one source: uploaded_file (an upload handle from uploads_file_manager) or file_path (local stdio servers only).",
             "items": {
@@ -6031,6 +6208,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "attachments": {
             "description": "Files to attach, each with exactly one source: uploaded_file (an upload handle from uploads_file_manager) or file_path (local stdio servers only). When rewriting a draft, attachments already on it are dropped unless passed again.",
             "items": {
@@ -6208,6 +6389,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "from_email": {
             "description": "Sender filter, added to the query as from:\"<value>\"; an address or part of a name, e.g. 'ana@example.com'.",
             "type": "string"
@@ -6437,6 +6622,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "draft_id": {
             "description": "Gmail draft ID, as returned by gmail_save_draft or gmail_list_drafts (not the draft's message ID).",
             "type": "string"
@@ -6501,6 +6690,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "attachments": {
             "description": "Files to attach, each with exactly one source: uploaded_file (an upload handle from uploads_file_manager) or file_path (local stdio servers only).",
             "items": {
@@ -6643,6 +6836,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "biography": {
             "description": "Free-text notes about the contact.",
             "type": "string"
@@ -6723,6 +6920,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "person_name": {
             "description": "Contact resource name, e.g. 'people/c123', from people_search_contacts; a bare ID is prefixed automatically.",
             "type": "string"
@@ -6775,6 +6976,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "person_name": {
             "description": "Contact resource name, e.g. 'people/c123', from people_search_contacts; a bare ID is prefixed automatically.",
             "type": "string"
@@ -6835,6 +7040,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "action": {
             "description": "'list' pages through the user's contact groups; 'create' adds an empty group called name; 'modify_members' adds contacts to and removes contacts from the group group_name.",
             "enum": [
@@ -6958,6 +7167,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "page_size": {
             "description": "Contacts per response. Listing (no query): 1 to 1000, default 100. Searching: 1 to 100, default 20, and Google returns at most 30 matches.",
             "type": "integer"
@@ -7060,6 +7273,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "biography": {
             "description": "Replacement notes; replaces the stored notes.",
             "type": "string"
@@ -7234,6 +7451,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "uri": {
             "description": "The uri of a resource handle from an earlier result, e.g. 'gdrive:///<file_id>' or 'gmail-message:///<message_id>'; other schemes are rejected.",
             "type": "string"
@@ -7298,6 +7519,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "max_results_per_service": {
             "default": 5,
             "description": "Hits returned from each searched service.",
@@ -7446,6 +7671,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "include_values_in_response": {
             "default": false,
             "description": "Also return the written cells, as stored after parsing, in updated_values.",
@@ -7557,6 +7786,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "sheet_titles": {
             "description": "Titles of the sheets (tabs) to create, in order. Omitted, the spreadsheet starts with one sheet that Google names (Sheet1 in English).",
             "items": {
@@ -7635,6 +7868,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "format": {
             "default": "normalized",
             "description": "'normalized' (the default) returns the summary described above. 'raw' returns Google's Spreadsheet resource unchanged in spreadsheet, with the formats, conditional formats, charts, merges, filters, protected and banded ranges and data sources the summary leaves out, for sheets_batch_update_spreadsheet edits; it needs the extended tool tier and fails with invalid_input under MCP_TOOL_TIER=core.",
@@ -7753,6 +7990,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "date_time_render_option": {
             "description": "How dates and times are returned when value_render_option is not FORMATTED_VALUE: SERIAL_NUMBER (days since 1899-12-30) or FORMATTED_STRING.",
             "enum": [
@@ -7847,6 +8088,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "include_values_in_response": {
             "default": false,
             "description": "Also return the written cells, as stored after parsing, in updated_values.",
@@ -7948,6 +8193,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "title": {
             "description": "Title of the new presentation, also used as its Drive file name.",
             "type": "string"
@@ -8019,6 +8268,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "mime_type": {
             "default": "PNG",
             "description": "Image format of the rendered thumbnail.",
@@ -8105,6 +8358,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "format": {
             "default": "normalized",
             "description": "'normalized' (the default) returns the outline described above. 'raw' returns Google's Presentation resource unchanged in presentation (masters, layouts, notes master, transforms, styles and fills included), or with slide_ids Google's Page resources in pages, for slides_batch_update_presentation edits; it needs the extended tool tier and fails with invalid_input under MCP_TOOL_TIER=core.",
@@ -8232,6 +8489,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "contains_text": {
             "description": "Exact text to find; every occurrence is replaced.",
             "type": "string"
@@ -8306,6 +8567,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "due": {
             "description": "Due date as YYYY-MM-DD (sent as midnight UTC) or RFC3339. Google Tasks keeps only the date, so a time of day is dropped.",
             "type": "string"
@@ -8387,6 +8652,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "title": {
             "description": "Name of the new task list.",
             "type": "string"
@@ -8439,6 +8708,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "task_id": {
             "description": "Task ID, from tasks_list_tasks, tasks_tasks_digest or tasks_create_task results.",
             "type": "string"
@@ -8504,6 +8777,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "max_results": {
             "default": 100,
             "description": "Maximum task lists per page, 1 to 100.",
@@ -8583,6 +8860,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "completed_max": {
             "description": "Upper bound for the completion time: RFC3339, or YYYY-MM-DD for midnight UTC; a time without offset is read as UTC.",
             "type": "string"
@@ -8708,6 +8989,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "days": {
             "default": 7,
             "description": "Days ahead of today whose due tasks go in 'upcoming'; tasks due later appear in no group.",
@@ -9033,6 +9318,10 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "account": {
+            "description": "Label or address.",
+            "type": "string"
+          },
           "completed": {
             "description": "Completion time to record, RFC3339 (YYYY-MM-DD means midnight UTC), usually with status 'completed'; omitted there, it defaults to now in the account time zone.",
             "type": "string"
