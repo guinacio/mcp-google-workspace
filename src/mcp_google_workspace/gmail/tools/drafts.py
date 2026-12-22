@@ -41,6 +41,14 @@ from ..schemas import (
 
 LOGGER = logging.getLogger(__name__)
 
+# https://developers.google.com/workspace/gmail/reactions/format
+_REACTION_MIME_TYPE = "text/vnd.google.email-reaction+json"
+# Headers and the part tree without the bodies; ``format="metadata"`` has no parts.
+_THREAD_REPLY_FIELDS = (
+    "messages(payload(mimeType,filename,headers,"
+    "parts(mimeType,filename,parts(mimeType,filename,parts(mimeType,filename)))))"
+)
+
 _DRAFT_THREAD_ID = (
     "Gmail thread to file the draft under as a reply (thread_id from search or read results): In-Reply-To "
     "and References point at the thread's latest message, so keep the thread's subject for Gmail to join it."
@@ -146,19 +154,30 @@ def _build_raw_message_payload(
     return email_to_gmail_raw(email_message)
 
 
+def _is_reaction(payload: dict[str, Any]) -> bool:
+    """Whether the message is a Gmail emoji reaction, which Gmail shows as a chip on the message it answers."""
+    return any(
+        part.get("mimeType") == _REACTION_MIME_TYPE and not part.get("filename") for part in flatten_parts(payload)
+    )
+
+
 async def _thread_reply_headers(service: Any, thread_id: str) -> tuple[str | None, str | None]:
     """In-Reply-To and References for a reply to the thread's latest message with a Message-ID.
 
     Gmail files a draft into a thread only when, besides threadId, these headers
-    point into it (and the subject matches).
+    point into it (and the subject matches). Emoji reactions are passed over: Gmail
+    does not show a draft that answers one.
     """
     thread = await execute_google_request(
         service.users()
         .threads()
-        .get(userId="me", id=thread_id, format="metadata", metadataHeaders=["Message-ID", "References"])
+        .get(userId="me", id=thread_id, format="full", fields=_THREAD_REPLY_FIELDS)
     )
     for message in reversed(thread.get("messages") or []):
-        headers = header_map(message.get("payload", {}))
+        payload = message.get("payload", {})
+        if _is_reaction(payload):
+            continue
+        headers = header_map(payload)
         match = _MESSAGE_ID_PATTERN.search(headers.get("message-id", ""))
         if match:
             return match.group(0), _reply_references(headers.get("references", ""), match.group(0))
