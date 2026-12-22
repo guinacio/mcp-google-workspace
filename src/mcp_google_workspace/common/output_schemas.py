@@ -66,6 +66,10 @@ VIEW_DESCRIPTOR_SCHEMA: dict[str, Any] = {
             "minimum": 1,
             "description": "Sliding idle lifetime of the view in seconds.",
         },
+        "account": {
+            "type": "string",
+            "description": "Its Google account.",
+        },
     },
     "required": ["handle", "revision", "expires_at", "ttl_seconds"],
     "additionalProperties": False,

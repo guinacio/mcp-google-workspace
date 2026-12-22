@@ -1,4 +1,8 @@
-"""Create a local .mcpb archive from the current workspace."""
+"""Create the .mcpb archive and the Claude plugin zip from the current workspace.
+
+Both hold the same files; the plugin zip adds ``.claude-plugin/plugin.json`` and
+leaves out the MCPB manifest.
+"""
 
 from __future__ import annotations
 
@@ -14,6 +18,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 IGNORE_FILE = ROOT / ".mcpbignore"
+PLUGIN_MANIFEST = ROOT / ".claude-plugin" / "plugin.json"
 UI_DIR = ROOT / "src" / "mcp_google_workspace" / "apps" / "ui"
 
 
@@ -89,10 +94,22 @@ def build_archive() -> Path:
     return output
 
 
+def build_plugin_zip() -> Path:
+    """Zip for **Customize > Plugins > Add > Upload plugin** in Claude."""
+    DIST.mkdir(exist_ok=True)
+    output = DIST / f"mcp-google-workspace-{load_manifest_version()}-plugin.zip"
+    with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
+        archive.write(PLUGIN_MANIFEST, arcname=PLUGIN_MANIFEST.relative_to(ROOT).as_posix())
+        for path, relative in iter_bundle_files(load_ignore_patterns()):
+            if relative != "manifest.json" and not relative.startswith("plugins/"):
+                archive.write(path, arcname=relative)
+    return output
+
+
 def main() -> None:
     build_apps_ui()
-    output = build_archive()
-    print(output)
+    print(build_archive())
+    print(build_plugin_zip())
 
 
 if __name__ == "__main__":
