@@ -32,6 +32,13 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ### Changed
 
+- **One click to approve.** The server's questions no longer have a checkbox to
+  tick before accepting: accepting the form is the approval. Accepting with the
+  box unticked used to cancel the action and report that the user declined. The
+  form now has one optional choice, `decision` (`Approve` by default, or
+  `Do not approve`). Answers with the earlier `value` or `confirm` boolean still
+  work. A question left open across the upgrade is refused with
+  `confirmation_invalid`; call the tool again.
 - **Only slow tools run as background tasks.** With a client that supports the
   Tasks extension, `docs_batch_update_document`, `sheets_batch_update_spreadsheet`,
   `slides_batch_update_presentation`, `forms_batch_update_form` and

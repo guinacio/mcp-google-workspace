@@ -122,7 +122,7 @@ async def _other_tool(thing_id: str, permanent: bool = True, ctx: Context | None
 
 
 async def _send_thing(to: str, ctx: Context | None = None) -> dict[str, Any]:
-    if not await confirm_destructive_action(ctx, "send_thing", f"Send to {to}?", explicit_confirm_field=True):
+    if not await confirm_destructive_action(ctx, "send_thing", f"Send to {to}?"):
         return {"status": "cancelled"}
     _MUTATIONS.append("sent:" + to)
     return {"status": "sent"}
@@ -152,7 +152,7 @@ def _ask(fn: Any = DELETE, *args: Any, **kwargs: Any) -> mcp_types.InputRequired
     return result
 
 
-def _accept(ask: mcp_types.InputRequiredResult, value: Any = True) -> dict[str, Any]:
+def _accept(ask: mcp_types.InputRequiredResult, value: Any = "Approve") -> dict[str, Any]:
     return answer(ask, "accept", value)
 
 
@@ -190,13 +190,27 @@ def test_decline_and_cancel_do_not_mutate(action: str) -> None:
     assert _MUTATIONS == []
 
 
-def test_accept_with_unchecked_box_is_not_consent() -> None:
+@pytest.mark.parametrize(
+    ("content", "approved"),
+    [
+        # One click: the form is accepted untouched, with or without the default filled in.
+        ({}, True),
+        (None, True),
+        ({"decision": "Approve"}, True),
+        ({"decision": "Do not approve"}, False),
+        # The checkbox answers of releases up to 2.3.
+        ({"value": True}, True),
+        ({"confirm": True}, True),
+        ({"value": False}, False),
+        ({"confirm": False}, False),
+    ],
+)
+def test_accepting_the_form_is_the_approval(content: dict[str, Any] | None, approved: bool) -> None:
     ask = _ask(SEND, "bob@example.com")
-    result = _run(
-        SEND, "bob@example.com", ctx=_ModernContext(state=ask.request_state, responses=_accept(ask, False))
-    )
-    assert result == {"status": "cancelled"}
-    assert _MUTATIONS == []
+    responses = {"confirm": mcp_types.ElicitResult(action="accept", content=content)}
+    result = _run(SEND, "bob@example.com", ctx=_ModernContext(state=ask.request_state, responses=responses))
+    assert (result != {"status": "cancelled"}) is approved
+    assert bool(_MUTATIONS) is approved
 
 
 def test_tampered_state_is_rejected() -> None:
@@ -292,14 +306,14 @@ def test_a_declined_continuation_cannot_be_reused_to_accept() -> None:
 @pytest.mark.parametrize(
     "responses",
     [
-        {"confirm": mcp_types.ElicitResult(action="accept", content={"value": "yes"})},
+        {"confirm": mcp_types.ElicitResult(action="accept", content={"decision": "yes"})},
+        {"confirm": mcp_types.ElicitResult(action="accept", content={"decision": True})},
         {"confirm": mcp_types.ElicitResult(action="accept", content={"value": 1})},
-        {"confirm": mcp_types.ElicitResult(action="accept", content={"confirm": True})},
-        {"confirm": mcp_types.ElicitResult(action="accept", content={"value": True, "extra": True})},
-        {"confirm": mcp_types.ElicitResult(action="accept", content=None)},
+        {"confirm": mcp_types.ElicitResult(action="accept", content={"approve": True})},
+        {"confirm": mcp_types.ElicitResult(action="accept", content={"decision": "Approve", "extra": True})},
         {"confirm": mcp_types.ListRootsResult(roots=[])},
     ],
-    ids=["string", "integer", "wrong-field", "extra-field", "no-content", "roots-result"],
+    ids=["string", "boolean", "integer", "wrong-field", "extra-field", "roots-result"],
 )
 def test_answer_of_the_wrong_type_is_rejected(responses: dict[str, Any]) -> None:
     ask = _ask()

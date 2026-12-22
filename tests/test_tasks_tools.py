@@ -534,7 +534,7 @@ def test_delete_task_asks_for_confirmation(accepted, service, monkeypatch):
 
     result = _call("delete_task", {"tasklist_id": "list-1", "task_id": "task-1"})
 
-    assert asked == [("delete_task", "Delete task task-1 from task list list-1?", {"explicit_confirm_field": False})]
+    assert asked == [("delete_task", "Delete task task-1 from task list list-1?", {})]
     if accepted:
         assert service.tasks_api.calls == [("delete", {"tasklist": "list-1", "task": "task-1"})]
         assert result.structured_content["status"] == "deleted"

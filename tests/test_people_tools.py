@@ -475,7 +475,7 @@ def test_delete_contact_asks_for_confirmation(accepted, service, monkeypatch):
     result = _call("delete_contact", {"person_name": "c9"})
 
     # The message shows the name as passed; the deletion itself normalizes it.
-    assert asked == [("delete_contact", "Permanently delete contact c9?", {"explicit_confirm_field": False})]
+    assert asked == [("delete_contact", "Permanently delete contact c9?", {})]
     if accepted:
         assert service.people_api.calls == [("deleteContact", {"resourceName": "people/c9"})]
         assert result.structured_content == {"status": "deleted", "person_name": "people/c9"}
