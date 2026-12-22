@@ -620,6 +620,12 @@ async def _update_event_preview(arguments: Arguments, _action: str | None) -> st
     if arguments.get("attendees") is not None:
         guests = _guests(arguments)
         lines.append(f"Guest list replaced by {_plural(len(guests), 'guest')}: {_listing(guests)}")
+    added = _addresses(arguments.get("add_attendees") or [])
+    if added:
+        lines.append(f"Add {_plural(len(added), 'guest')}: {_listing(added)}")
+    removed = _addresses(arguments.get("remove_attendees") or [])
+    if removed:
+        lines.append(f"Remove {_plural(len(removed), 'guest')}: {_listing(removed)}")
     lines.append(f"Changes: {', '.join(changed) or '(guests only)'}")
     lines.append(_guest_notice(arguments))
     return "\n".join(lines)
@@ -932,8 +938,13 @@ CONSENT_TABLE: Final[dict[str, ToolPolicy]] = {
         triggers=(
             Trigger(
                 "update_event",
-                lambda a: a.get("attendees") is not None or a.get("recurrence") is not None or _notifies(a),
-                "attendees or recurrence given, or send_updates 'all' or 'externalOnly'",
+                lambda a: (
+                    a.get("attendees") is not None
+                    or bool(a.get("add_attendees") or a.get("remove_attendees"))
+                    or a.get("recurrence") is not None
+                    or _notifies(a)
+                ),
+                "attendees, add_attendees, remove_attendees or recurrence given, or send_updates 'all' or 'externalOnly'",
                 essential=_notifies,
             ),
         ),

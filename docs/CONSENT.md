@@ -62,7 +62,7 @@ the user sees and the continuation binds.
 | `calendar_delete_event` | always | `delete_event` | When guests are emailed | core |
 | `calendar_set_event_attachments` | remove not empty | `remove_event_attachment` | No | core |
 | `calendar_set_event_attachments` | send_updates 'all' or 'externalOnly' | `update_event_attachments` | Yes | core |
-| `calendar_update_event` | attendees or recurrence given, or send_updates 'all' or 'externalOnly' | `update_event` | When guests are emailed | core |
+| `calendar_update_event` | attendees, add_attendees, remove_attendees or recurrence given, or send_updates 'all' or 'externalOnly' | `update_event` | When guests are emailed | core |
 | `chat_create_message` | always | `create_message` | Yes | optional |
 | `chat_delete_message` | always | `delete_message` | Yes | optional |
 | `chat_post_message_simple` | always | `post_message_simple` | Yes | optional |
@@ -209,7 +209,8 @@ play no part.
 - `drive_move_file` into a shared folder can widen who sees a file; moves are
   `write`.
 - `calendar_respond_to_event` notifies the organizer (default
-  `send_updates: all`); answering an invitation is `write`.
+  `send_updates: all`); answering an invitation,
+  with or without a note (`comment`), is `write`.
 - Preview text shows arguments as given (a label name, a file ID); it does
   not read names for every ID.
 - With prepare/commit the human gate is the host's permission prompt; a host

@@ -25,8 +25,8 @@ If the call may be retried, pass an `idempotency_key` so that a second call retu
 
 ## Change an event
 
-1. Find it with `calendar_search_events`, then read it with `calendar_read_events`.
-2. Change it with `calendar_update_event`. Pass only the fields that change, with one exception: `attendees`, `attachments` and `recurrence` replace the whole list. To add a guest, pass the current guests plus the new one.
+1. Find it with `calendar_search_events` (`query` searches titles, descriptions, places and guests), then read it with `calendar_read_events`.
+2. Change it with `calendar_update_event`. Pass only the fields that change, with one exception: `attendees`, `attachments` and `recurrence` replace the whole list. To change single guests, use `add_attendees` and `remove_attendees`, which keep everyone else.
 3. To add or remove one file, `calendar_set_event_attachments` keeps the others.
 
 Move a meeting by updating it. Deleting it and creating another one loses the guests' answers.
@@ -45,6 +45,6 @@ Pass RFC 5545 lines in `recurrence`:
 
 ## Review a week
 
-`calendar_get_calendar_digest` returns the coming events and `requires_response`, the invitations the user has not answered. Point out overlaps and unanswered invitations, and answer them with `calendar_respond_to_event` once the user decides.
+`calendar_get_calendar_digest` returns the coming events and `requires_response`, the invitations the user has not answered. Point out overlaps and unanswered invitations, and answer them with `calendar_respond_to_event` once the user decides; `comment` adds a note to the answer.
 
 All-day events cannot be created with these tools. Offer a timed event instead, or a dated to-do with `tasks_create_task`.

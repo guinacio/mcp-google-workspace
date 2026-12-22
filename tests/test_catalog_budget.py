@@ -10,6 +10,10 @@ Default ceiling 56,000 -> 56,500: every Google tool publishes ``account`` from
 the start (#92), about +500 tokens. A client that keeps its first tool list
 would otherwise drop it and read the default account.
 
+All-optional ceiling 87,000 -> 87,500: calendar text search, single-guest
+changes, response notes and one-step Drive moves add about 125 tokens to a
+catalog that was 45 below its ceiling.
+
 2.1.x after documenting result fields (+4,118 default, all in output schemas):
 13 tools whose inferred output schemas were untyped (event, file, message and
 task items, connection and consent results) now type and describe each field,
@@ -59,7 +63,7 @@ from contracts.catalog_budget import estimate_tokens, measure  # noqa: E402
 
 CEILINGS = {
     "catalog_default.json": {"tokens": 56_500, "tokens_without_output_schemas": 42_500},
-    "catalog_all_optional.json": {"tokens": 87_000, "tokens_without_output_schemas": 66_000},
+    "catalog_all_optional.json": {"tokens": 87_500, "tokens_without_output_schemas": 66_000},
 }
 
 

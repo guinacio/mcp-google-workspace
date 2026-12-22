@@ -796,3 +796,44 @@ def test_drive_envelope_reports_unreturned_flags_as_null() -> None:
     assert envelope["can_share"] is False
     assert envelope["can_edit"] is None and envelope["domain_users_only"] is None and envelope["created_at"] is None
     assert drive_summary({"id": "d1", "hidden": True, "kind": "drive#drive"}) == {"id": "d1", "name": None, "hidden": True}
+
+
+# --- drive_move_file ------------------------------------------------------------------
+
+
+def test_move_file_needs_only_the_destination_folder(drive: _FakeDrive) -> None:
+    drive.responses["files.get"] = {"id": "f1", "name": "Plan", "parents": ["old"]}
+    drive.responses["files.update"] = {"id": "f1", "name": "Plan", "parents": ["new"]}
+
+    result = _run(_tools(drive_files)["move_file"], file_id="f1", folder_id="new")
+
+    [update] = drive.called("files.update")
+    assert (update["addParents"], update["removeParents"]) == ("new", "old")
+    assert result["file"]["parent_ids"] == ["new"]
+
+
+def test_move_file_without_a_visible_parent_only_adds(drive: _FakeDrive) -> None:
+    drive.responses["files.get"] = {"id": "f1", "name": "Shared with me"}
+
+    _run(_tools(drive_files)["move_file"], file_id="f1", folder_id="new")
+
+    [update] = drive.called("files.update")
+    assert (update["addParents"], update["removeParents"]) == ("new", None)
+
+
+@pytest.mark.parametrize("folder_id", ["here", "root"])
+def test_move_file_already_in_the_folder_changes_nothing(drive: _FakeDrive, folder_id: str) -> None:
+    drive.responses["files.get"] = lambda kwargs: (
+        {"id": "here"} if kwargs["fileId"] == "root" else {"id": "f1", "name": "Plan", "parents": ["here"]}
+    )
+
+    result = _run(_tools(drive_files)["move_file"], file_id="f1", folder_id=folder_id)
+
+    assert result["status"] == "ok" and result["file"]["parent_ids"] == ["here"]
+    assert drive.called("files.update") == []
+
+
+def test_move_file_requires_a_destination_and_takes_nothing_else() -> None:
+    schema = anyio.run(_list_drive_tools)["move_file"].parameters
+    assert set(schema["required"]) == {"file_id", "folder_id"}
+    assert "add_parent_ids" not in schema["properties"] and "remove_parent_ids" not in schema["properties"]

@@ -103,8 +103,7 @@ class UpdateFileMetadataRequest(ToolRequestModel):
 
 class MoveFileRequest(ToolRequestModel):
     file_id: str = Field(description="Drive file ID to move.")
-    add_parent_ids: list[str] = Field(default_factory=list, description="Parent IDs to add.")
-    remove_parent_ids: list[str] = Field(default_factory=list, description="Parent IDs to remove.")
+    folder_id: str = Field(min_length=1, description="Destination folder ID.")
 
 
 class CopyFileRequest(ToolRequestModel):

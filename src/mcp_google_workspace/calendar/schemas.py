@@ -37,6 +37,7 @@ class ListEventsRequest(ToolRequestModel):
         default="primary",
         description="Calendar ID, usually 'primary'.",
     )
+    query: str | None = Field(default=None, min_length=1, description="Words to find in the events.")
     time_min: str | None = Field(
         default=None,
         description=(
@@ -96,6 +97,7 @@ class RespondToEventRequest(ToolRequestModel):
     response_status: Literal["accepted", "tentative", "declined"] = Field(
         description="Response to set for the authenticated attendee."
     )
+    comment: str | None = Field(default=None, description="Note accompanying the response; empty clears it.")
     send_updates: SendUpdates | None = Field(
         default="all",
         description="Guest notification mode.",
@@ -217,6 +219,8 @@ class UpdateEventRequest(ToolRequestModel):
     )
     add_meet_link: bool = Field(default=False, description="Request a new Google Meet link for the event.")
     attendees: list["EventAttendeeInput"] | None = Field(default=None, description="Replacement attendee list.")
+    add_attendees: list[EmailStr] | None = Field(default=None, description="Emails of guests to add to the list.")
+    remove_attendees: list[EmailStr] | None = Field(default=None, description="Emails of guests to take off the list.")
     attachments: list[EventAttachmentInput] | None = Field(
         default=None,
         description="Replacement event attachments metadata (up to 25).",
@@ -246,6 +250,18 @@ class UpdateEventRequest(ToolRequestModel):
     @model_validator(mode="after")
     def _one_reminder_form(self) -> "UpdateEventRequest":
         _check_one_reminder_form(self)
+        return self
+
+    @model_validator(mode="after")
+    def _one_guest_form(self) -> "UpdateEventRequest":
+        if self.attendees is not None and (self.add_attendees or self.remove_attendees):
+            raise ValueError(
+                "Pass attendees or add_attendees/remove_attendees, not both: attendees replaces the whole guest list."
+            )
+        added = {email.casefold() for email in self.add_attendees or []}
+        both = sorted(added & {email.casefold() for email in self.remove_attendees or []})
+        if both:
+            raise ValueError(f"The same guest is in add_attendees and remove_attendees: {', '.join(both)}.")
         return self
 
 

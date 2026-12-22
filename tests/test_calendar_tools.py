@@ -967,3 +967,151 @@ def test_reminder_limits_are_published_and_rejected_as_invalid_input() -> None:
     assert result.is_error is True
     assert result.structured_content["code"] == "invalid_input"
     assert any(entry["field"].startswith("reminders") for entry in result.structured_content["field_errors"])
+
+
+# --- text search, single guests and response notes ----------------------------------
+
+GUESTS = [
+    {"email": "me@example.com", "self": True, "responseStatus": "accepted"},
+    {"email": "Ana@example.com", "responseStatus": "tentative", "comment": "Maybe late"},
+    {"email": "bo@example.com", "responseStatus": "needsAction"},
+]
+
+
+def _call_with_event(monkeypatch, tool: str, event: dict, **arguments) -> tuple[Any, list[dict]]:
+    """Call an event tool against one stored event; return the result and the patch bodies."""
+    bodies: list[dict] = []
+
+    async def fake_timezone() -> str:
+        return "UTC"
+
+    async def fake_execute(request: _CalendarRequest) -> dict:
+        if request.kind == "get":
+            return {"id": request.event_id, **event}
+        bodies.append(request.body or {})
+        return {"id": request.event_id, **event, **(request.body or {})}
+
+    async def fake_confirm(*args, **kwargs) -> bool:
+        return True
+
+    monkeypatch.setattr(calendar_tools, "build_calendar_service", _CalendarService)
+    monkeypatch.setattr(calendar_tools, "resolve_user_timezone", fake_timezone)
+    monkeypatch.setattr(calendar_tools, "execute_google_request", fake_execute)
+    monkeypatch.setattr(confirmation, "confirm_destructive_action", fake_confirm)
+
+    async def scenario() -> Any:
+        async with Client(calendar_mcp) as client:
+            return await client.call_tool(tool, {"event_id": "event-1", **arguments}, raise_on_error=False)
+
+    return asyncio.run(scenario()), bodies
+
+
+def test_search_events_sends_the_query_only_when_given(monkeypatch) -> None:
+    sent: list[dict[str, Any]] = []
+
+    class _Service:
+        def events(self) -> Any:
+            return self
+
+        def list(self, **kwargs: Any) -> dict[str, Any]:
+            sent.append(kwargs)
+            return kwargs
+
+    async def fake_timezone() -> str:
+        return "UTC"
+
+    async def fake_execute(kwargs: dict[str, Any]) -> dict:
+        return {"items": []}
+
+    monkeypatch.setattr(calendar_tools, "build_calendar_service", _Service)
+    monkeypatch.setattr(calendar_tools, "resolve_user_timezone", fake_timezone)
+    monkeypatch.setattr(calendar_tools, "execute_google_request", fake_execute)
+
+    async def scenario() -> None:
+        async with Client(calendar_mcp) as client:
+            await client.call_tool("search_events", {"query": "budget review", "range_preset": "next_7_days"})
+            await client.call_tool("search_events", {})
+
+    asyncio.run(scenario())
+    assert sent[0]["q"] == "budget review" and sent[0]["timeMin"]
+    assert "q" not in sent[1]
+
+
+def test_update_event_changes_single_guests_and_keeps_the_others_answers(monkeypatch) -> None:
+    result, bodies = _call_with_event(
+        monkeypatch,
+        "update_event",
+        {"attendees": GUESTS},
+        add_attendees=["new@example.com"],
+        remove_attendees=["BO@example.com"],
+    )
+
+    assert result.is_error is False, result.content
+    assert bodies[0]["attendees"][:2] == GUESTS[:2]
+    assert [guest["email"] for guest in bodies[0]["attendees"]] == [
+        "me@example.com",
+        "Ana@example.com",
+        "new@example.com",
+    ]
+    assert result.structured_content["warnings"] == []
+
+
+def test_update_event_reports_guest_changes_that_had_no_effect(monkeypatch) -> None:
+    result, bodies = _call_with_event(
+        monkeypatch,
+        "update_event",
+        {"attendees": GUESTS},
+        add_attendees=["ana@example.com"],
+        remove_attendees=["typo@example.com"],
+    )
+
+    assert bodies[0]["attendees"] == GUESTS
+    warnings = result.structured_content["warnings"]
+    assert any("typo@example.com was not on" in text for text in warnings)
+    assert any("ana@example.com was already on" in text for text in warnings)
+
+
+def test_update_event_refuses_single_guest_changes_on_a_partial_guest_list(monkeypatch) -> None:
+    result, bodies = _call_with_event(
+        monkeypatch,
+        "update_event",
+        {"attendees": GUESTS[:1], "attendeesOmitted": True},
+        remove_attendees=["bo@example.com"],
+    )
+
+    assert result.is_error is True
+    assert "full guest list" in result.structured_content["message"]
+    assert bodies == []
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"attendees": [{"email": "a@example.com"}], "add_attendees": ["b@example.com"]},
+        {"attendees": [], "remove_attendees": ["b@example.com"]},
+        {"add_attendees": ["b@example.com"], "remove_attendees": ["B@example.com"]},
+    ],
+    ids=["replace-and-add", "clear-and-remove", "add-and-remove-same"],
+)
+def test_update_event_rejects_contradictory_guest_changes(monkeypatch, arguments) -> None:
+    result, bodies = _call_with_event(monkeypatch, "update_event", {"attendees": GUESTS}, **arguments)
+
+    assert result.is_error is True
+    assert result.structured_content["code"] == "invalid_input"
+    assert bodies == []
+
+
+@pytest.mark.parametrize(
+    ("arguments", "expected"),
+    [({"comment": "Joining late"}, "Joining late"), ({"comment": ""}, ""), ({}, "Earlier note")],
+    ids=["set", "clear", "keep"],
+)
+def test_respond_to_event_comment(monkeypatch, arguments, expected) -> None:
+    me = {"email": "me@example.com", "self": True, "comment": "Earlier note"}
+    result, bodies = _call_with_event(
+        monkeypatch, "respond_to_event", {"attendees": [me, GUESTS[1]]}, response_status="accepted", **arguments
+    )
+
+    assert result.is_error is False, result.content
+    assert bodies[0]["attendees"][0]["comment"] == expected
+    assert bodies[0]["attendees"][1] == GUESTS[1]
