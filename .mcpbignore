@@ -18,6 +18,7 @@ dist/
 tmp/
 .test-tmp-*/
 tests/
+docs/images/
 # Development tool that reads the test corpus.
 scripts/measure_tokens.py
 __pycache__/
