@@ -7,6 +7,11 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ## Unreleased
 
+### Added
+
+- Publishing a GitHub release attaches the `.mcpb`, the plugin zip and
+  `SHA256SUMS.txt` automatically.
+
 ## 2.4.0 — 2026-12-22
 
 A minor release: several Google accounts can be connected, two programs can
