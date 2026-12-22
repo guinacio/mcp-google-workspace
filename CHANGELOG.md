@@ -12,6 +12,17 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 - Publishing a GitHub release attaches the `.mcpb`, the plugin zip and
   `SHA256SUMS.txt` automatically.
 
+### Changed
+
+- The plugin has a display name, a home page and search keywords, and its
+  version is kept only in `.claude-plugin/plugin.json`.
+
+### Removed
+
+- `plugins/google-workspace`, an old second plugin manifest that could not
+  start once installed, and scratch files under `tmp/` that every marketplace
+  install downloaded.
+
 ## 2.4.0 — 2026-12-22
 
 A minor release: several Google accounts can be connected, two programs can
