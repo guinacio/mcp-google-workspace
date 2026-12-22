@@ -1,18 +1,14 @@
 {
   "name": "google-workspace-mcp",
+  "description": "The Google Workspace plugin for Claude, by guinacio",
   "owner": {
     "name": "guinacio"
-  },
-  "metadata": {
-    "description": "Google Workspace MCP server",
-    "version": "2.4.0"
   },
   "plugins": [
     {
       "name": "google-workspace",
       "source": "./",
-      "description": "Gmail, Calendar, Drive, Docs, Sheets, Slides, Forms, Tasks and Contacts for Claude via MCP",
-      "version": "2.4.0"
+      "description": "Gmail, Calendar, Drive, Docs, Sheets, Slides, Forms, Tasks and Contacts for Claude via MCP"
     }
   ]
 }

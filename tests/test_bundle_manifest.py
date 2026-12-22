@@ -69,8 +69,13 @@ def test_claude_code_plugin_runs_from_its_own_folder_and_tracks_the_release() ->
 
     args = plugin["mcpServers"]["google-workspace"]["args"]
     assert args[:3] == ["run", "--directory", "${CLAUDE_PLUGIN_ROOT}"]
-    # Claude Code offers a plugin update only when this version changes.
-    assert plugin["version"] == marketplace["plugins"][0]["version"] == version
+    # Claude offers a plugin update only when this version changes. The marketplace
+    # entry carries none: plugin.json wins anyway, and two can only disagree.
+    assert plugin["version"] == version
+    [entry] = marketplace["plugins"]
+    assert entry["name"] == plugin["name"]
+    assert entry["source"] == "./"
+    assert "version" not in entry
 
 
 def test_plugin_zip_has_the_manifest_and_the_server_but_no_secrets(monkeypatch, tmp_path: Path) -> None:
