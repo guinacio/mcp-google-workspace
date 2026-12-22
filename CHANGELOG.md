@@ -12,6 +12,13 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 - Publishing a GitHub release attaches the `.mcpb`, the plugin zip and
   `SHA256SUMS.txt` automatically.
 
+### Changed
+
+- The README is a short front page. Its reference sections moved to `docs/`:
+  `INSTALL.md`, `CONFIGURATION.md`, `TOOLS.md`, `CLIENT_FEATURES.md`,
+  `HOSTING.md` and `DEVELOPMENT.md`.
+- New icon.
+
 ### Fixed
 
 - **MCP Apps on HTTP deployments render in Claude.** The dashboard and the
