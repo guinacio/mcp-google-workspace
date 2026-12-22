@@ -65,10 +65,13 @@ class TokenStore(Protocol):
         code_verifier: str,
         *,
         scopes: list[str] | None = None,
+        account_label: str | None = None,
         ttl_seconds: int = 600,
     ) -> PendingOAuthAuthorization: ...
     def consume_oauth_state(self, state: str) -> PendingOAuthAuthorization | None: ...
     def credential_lock(self, principal: Principal) -> ContextManager[None]: ...
+    def load_accounts_json(self, principal: Principal) -> str | None: ...
+    def save_accounts_json(self, principal: Principal, accounts_json: str | None) -> None: ...
     def ping(self) -> bool: ...
 
 
@@ -81,6 +84,8 @@ class PendingOAuthAuthorization:
     code_verifier: str
     expires_at: int
     scopes: tuple[str, ...] = ()
+    #: Label the user chose for the account being connected.
+    account_label: str | None = None
 
 
 class EncryptedTokenStore:
@@ -150,6 +155,20 @@ class EncryptedTokenStore:
                 {"credentials_json": credentials_json, "updated_at": int(time.time())},
             )
 
+    def load_accounts_json(self, principal: Principal) -> str | None:
+        with _LOCK:
+            value = self._read_encrypted_json(self._tokens / f"{principal.storage_key}.accounts")
+        return None if value is None else str(value["accounts_json"])
+
+    def save_accounts_json(self, principal: Principal, accounts_json: str | None) -> None:
+        """Store the caller's account registry; ``None`` removes it."""
+        path = self._tokens / f"{principal.storage_key}.accounts"
+        with _LOCK:
+            if accounts_json is None:
+                path.unlink(missing_ok=True)
+            else:
+                self._write_encrypted_json(path, {"accounts_json": accounts_json})
+
     def delete_credentials(self, principal: Principal) -> bool:
         path = self._tokens / f"{principal.storage_key}.token"
         with _LOCK:
@@ -188,6 +207,7 @@ class EncryptedTokenStore:
         code_verifier: str,
         *,
         scopes: list[str] | None = None,
+        account_label: str | None = None,
         ttl_seconds: int = 600,
     ) -> PendingOAuthAuthorization:
         state = secrets.token_urlsafe(32)
@@ -197,6 +217,7 @@ class EncryptedTokenStore:
             code_verifier=code_verifier,
             expires_at=int(time.time()) + ttl_seconds,
             scopes=tuple(sorted(set(scopes or []))),
+            account_label=account_label,
         )
         with _LOCK:
             now = int(time.time())
@@ -211,6 +232,8 @@ class EncryptedTokenStore:
                     "issuer": principal.issuer,
                     "subject": principal.subject,
                     "client_id": principal.client_id,
+                    "account": principal.account,
+                    "account_label": account_label,
                     "code_verifier": pending.code_verifier,
                     "expires_at": pending.expires_at,
                     "scopes": list(pending.scopes),
@@ -265,6 +288,8 @@ class EncryptedTokenStore:
         issuer = value.get("issuer")
         subject = value.get("subject")
         client_id = value.get("client_id")
+        account = value.get("account")
+        account_label = value.get("account_label")
         code_verifier = value.get("code_verifier")
         scopes = value.get("scopes", [])
         if (
@@ -274,17 +299,18 @@ class EncryptedTokenStore:
             or not isinstance(code_verifier, str)
             or not isinstance(scopes, list)
             or not all(isinstance(scope, str) for scope in scopes)
-            or (client_id is not None and not isinstance(client_id, str))
+            or any(item is not None and not isinstance(item, str) for item in (client_id, account, account_label))
         ):
             raise TokenStoreError("Stored OAuth state has an invalid shape.")
         if expires_at < int(time.time()):
             return None
         return PendingOAuthAuthorization(
             state=state,
-            principal=Principal(issuer=issuer, subject=subject, client_id=client_id),
+            principal=Principal(issuer=issuer, subject=subject, client_id=client_id, account=account),
             code_verifier=code_verifier,
             expires_at=expires_at,
             scopes=tuple(scopes),
+            account_label=account_label,
         )
 
     @contextmanager
@@ -382,6 +408,20 @@ class RedisEncryptedTokenStore:
             ),
         )
 
+    def _accounts_key(self, principal: Principal) -> str:
+        return f"{self._prefix}:accounts:{principal.storage_key}"
+
+    def load_accounts_json(self, principal: Principal) -> str | None:
+        value = self._decrypt(self._redis.get(self._accounts_key(principal)))
+        return None if value is None else str(value["accounts_json"])
+
+    def save_accounts_json(self, principal: Principal, accounts_json: str | None) -> None:
+        """Store the caller's account registry; ``None`` removes it."""
+        if accounts_json is None:
+            self._redis.delete(self._accounts_key(principal))
+        else:
+            self._redis.set(self._accounts_key(principal), self._encrypt({"accounts_json": accounts_json}))
+
     def delete_credentials(self, principal: Principal) -> bool:
         return bool(self._redis.delete(self._credential_key(principal)))
 
@@ -419,6 +459,7 @@ class RedisEncryptedTokenStore:
         code_verifier: str,
         *,
         scopes: list[str] | None = None,
+        account_label: str | None = None,
         ttl_seconds: int = 600,
     ) -> PendingOAuthAuthorization:
         state = secrets.token_urlsafe(32)
@@ -428,12 +469,15 @@ class RedisEncryptedTokenStore:
             code_verifier=code_verifier,
             expires_at=int(time.time()) + ttl_seconds,
             scopes=tuple(sorted(set(scopes or []))),
+            account_label=account_label,
         )
         payload = self._encrypt(
             {
                 "issuer": principal.issuer,
                 "subject": principal.subject,
                 "client_id": principal.client_id,
+                "account": principal.account,
+                "account_label": account_label,
                 "code_verifier": code_verifier,
                 "expires_at": pending.expires_at,
                 "scopes": list(pending.scopes),
@@ -471,6 +515,8 @@ class RedisEncryptedTokenStore:
         issuer = value.get("issuer")
         subject = value.get("subject")
         client_id = value.get("client_id")
+        account = value.get("account")
+        account_label = value.get("account_label")
         code_verifier = value.get("code_verifier")
         scopes = value.get("scopes", [])
         if (
@@ -480,12 +526,12 @@ class RedisEncryptedTokenStore:
             or not isinstance(code_verifier, str)
             or not isinstance(scopes, list)
             or not all(isinstance(scope, str) for scope in scopes)
-            or (client_id is not None and not isinstance(client_id, str))
+            or any(item is not None and not isinstance(item, str) for item in (client_id, account, account_label))
         ):
             raise TokenStoreError("Stored OAuth state has an invalid shape.")
         if expires_at < int(time.time()):
             return None
-        principal = Principal(issuer=issuer, subject=subject, client_id=client_id)
+        principal = Principal(issuer=issuer, subject=subject, client_id=client_id, account=account)
         self._redis.zrem(self._principal_states_key(principal), state)
         return PendingOAuthAuthorization(
             state=state,
@@ -493,6 +539,7 @@ class RedisEncryptedTokenStore:
             code_verifier=code_verifier,
             expires_at=expires_at,
             scopes=tuple(scopes),
+            account_label=account_label,
         )
 
     @contextmanager

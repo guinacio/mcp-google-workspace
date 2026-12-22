@@ -158,7 +158,7 @@ def test_server_capabilities_schema_and_call_accept_boolean_apps(monkeypatch) ->
 
     from mcp_google_workspace.auth import google_oauth
 
-    monkeypatch.setattr(google_oauth, "google_connection_status", lambda capability=None: {"state": "not_connected"})
+    monkeypatch.setattr(google_oauth, "google_connection_status", lambda capability=None, **_: {"state": "not_connected"})
 
     async def inspect_and_call() -> tuple[dict[str, Any], Any]:
         tool = await workspace_mcp.get_tool("get_google_connection_status")
@@ -195,7 +195,7 @@ def test_get_google_connection_status_validates_when_connected(monkeypatch) -> N
     monkeypatch.setattr(
         google_oauth,
         "google_connection_status",
-        lambda capability=None: dict(connected),
+        lambda capability=None, **_: dict(connected),
     )
 
     async def call() -> Any:

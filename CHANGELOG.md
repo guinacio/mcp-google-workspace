@@ -9,6 +9,21 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ### Added
 
+- **Several Google accounts, each with a label.** `connect_google_workspace`
+  takes `account`, a label such as `Personal` or `Work`; a new label connects
+  another account. With two or more connected, every tool that works on Google
+  data takes `account` (a label or address). Reads without it use the default
+  account and say so; calls that change something fail with `account_required`
+  before anything runs. Confirmations show the account and are bound to it, and
+  the dashboard stays on the account it was opened with.
+  With one account no label is needed and the stored sign-in stays where it
+  is. Tools that work on Google data publish an optional `account` from the
+  start, so a client that keeps its first tool list can still name an account
+  connected later; connecting, disconnecting and relabelling send
+  `notifications/tools/list_changed`. With several accounts, results name the
+  one used in `google_account`.
+- **`update_google_account`** labels a connected account or makes it the default.
+- `get_google_connection_status` returns `accounts`.
 - **Skills served over MCP.** Five Agent Skills (`workspace-setup`, `email`,
   `scheduling`, `drive-files`, `edit-documents`) are published through the
   Skills extension (`io.modelcontextprotocol/skills`, SEP-2640) and as

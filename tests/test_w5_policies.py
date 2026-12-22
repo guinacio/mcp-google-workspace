@@ -5,6 +5,7 @@ separation."""
 from __future__ import annotations
 
 from collections.abc import Iterator
+from contextlib import nullcontext
 import json
 import logging
 import threading
@@ -773,7 +774,7 @@ def test_connection_status_reports_grants_and_the_server_without_calling_google(
     # 2.0.0: refresh_workspace_catalog and get_workspace_capabilities folded in here.
     monkeypatch.setattr(
         "mcp_google_workspace.auth.google_oauth.google_connection_status",
-        lambda capability=None: {
+        lambda capability=None, **_: {
             "state": "connected",
             "connected": True,
             "principal_key": "p",
@@ -812,6 +813,7 @@ async def _status_tool() -> Any:
 class _PendingState:
     def __init__(self) -> None:
         self.principal = Principal(issuer="https://i", subject="alice")
+        self.account_label = None
         self.code_verifier = "v" * 64
         self.scopes = ("https://www.googleapis.com/auth/gmail.modify",)
 
@@ -830,6 +832,12 @@ class _CallbackStore:
 
     def save_credentials_json(self, principal: Any, payload: str) -> None:
         self.saved.append(payload)
+
+    def load_accounts_json(self, principal: Any) -> None:
+        return None
+
+    def credential_lock(self, principal: Any) -> Any:
+        return nullcontext()
 
 
 @pytest.fixture()

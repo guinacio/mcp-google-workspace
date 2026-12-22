@@ -6,6 +6,10 @@ them equal to the live catalog) with the chars/4 estimate documented in
 2.0.0 catalog, so ordinary edits pass and a change that grows the catalog
 noticeably has to raise a ceiling here, in review.
 
+Default ceiling 56,000 -> 56,500: every Google tool publishes ``account`` from
+the start (#92), about +500 tokens. A client that keeps its first tool list
+would otherwise drop it and read the default account.
+
 2.1.x after documenting result fields (+4,118 default, all in output schemas):
 13 tools whose inferred output schemas were untyped (event, file, message and
 task items, connection and consent results) now type and describe each field,
@@ -54,7 +58,7 @@ if str(ROOT / "tests") not in sys.path:
 from contracts.catalog_budget import estimate_tokens, measure  # noqa: E402
 
 CEILINGS = {
-    "catalog_default.json": {"tokens": 56_000, "tokens_without_output_schemas": 42_500},
+    "catalog_default.json": {"tokens": 56_500, "tokens_without_output_schemas": 42_500},
     "catalog_all_optional.json": {"tokens": 87_000, "tokens_without_output_schemas": 66_000},
 }
 

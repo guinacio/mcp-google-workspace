@@ -44,6 +44,7 @@ from typing import Any, Final
 from dateutil.relativedelta import relativedelta
 from pydantic import ValidationError
 
+from ..auth.accounts import named_account
 from ..auth.identity import current_principal
 from ..common.app_state import AppStateStore, default_app_state_store
 from .schemas import DashboardState, DashboardStatePatch
@@ -106,7 +107,10 @@ class DashboardView:
 
     def descriptor(self) -> dict[str, Any]:
         """Public view metadata returned to the UI (and the model)."""
+        account = named_account()
         return {
+            # Which Google account the view shows; its callbacks pass it back.
+            **({"account": account.email or account.name} if account is not None else {}),
             "handle": self.handle,
             "revision": self.revision,
             "expires_at": self.expires_at,
