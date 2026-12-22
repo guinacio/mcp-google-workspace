@@ -40,7 +40,7 @@ from .consent import CONSENT_TABLE
 LOGGER = logging.getLogger("mcp_google_workspace.accounts")
 
 ACCOUNT_PARAMETER: Final[str] = "account"
-_DESCRIPTION: Final[str] = "Google account to use: its label or address."
+_DESCRIPTION: Final[str] = "Label or address."
 
 #: Tools after which the accounts, and so the published ``account``, may differ.
 _CHANGES_ACCOUNTS: Final[frozenset[str]] = frozenset(

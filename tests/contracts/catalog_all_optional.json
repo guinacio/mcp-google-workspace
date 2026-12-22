@@ -594,7 +594,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "date_override": {
@@ -707,7 +707,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "attachment_id": {
@@ -783,7 +783,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "message_id": {
@@ -882,7 +882,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "calendar_id": {
@@ -990,7 +990,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "view_handle": {
@@ -1134,7 +1134,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "date_override": {
@@ -1246,7 +1246,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "expected_revision": {
@@ -1395,7 +1395,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "anchor_date": {
@@ -1578,7 +1578,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "expected_revision": {
@@ -1727,7 +1727,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "anchor_date": {
@@ -1910,7 +1910,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "expected_revision": {
@@ -2057,7 +2057,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "add_meet_link": {
@@ -2320,7 +2320,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "calendar_id": {
@@ -2394,7 +2394,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "granularity_minutes": {
@@ -2516,7 +2516,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "include_calendars": {
@@ -2630,7 +2630,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "days": {
@@ -2816,7 +2816,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "calendar_id": {
@@ -2899,7 +2899,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "calendar_id": {
@@ -3000,7 +3000,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "calendar_id": {
@@ -3233,7 +3233,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "add": {
@@ -3364,7 +3364,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "add_meet_link": {
@@ -3620,7 +3620,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "request": {
@@ -3712,7 +3712,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "request": {
@@ -3779,7 +3779,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "request": {
@@ -3852,7 +3852,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "request": {
@@ -3909,7 +3909,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "request": {
@@ -3986,7 +3986,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "request": {
@@ -4098,7 +4098,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "request": {
@@ -4195,7 +4195,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "request": {
@@ -4291,7 +4291,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "request": {
@@ -4364,7 +4364,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "request": {
@@ -4440,7 +4440,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "request": {
@@ -4800,7 +4800,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "document_id": {
@@ -4871,7 +4871,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "document_id": {
@@ -4964,7 +4964,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "title": {
@@ -5041,7 +5041,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "document_id": {
@@ -5176,7 +5176,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "contains_text": {
@@ -5260,7 +5260,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "description": {
@@ -5333,7 +5333,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "name": {
@@ -5398,7 +5398,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "delete_mode": {
@@ -5474,7 +5474,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "acknowledge_abuse": {
@@ -5566,7 +5566,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "file_id": {
@@ -5623,7 +5623,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "drive_id": {
@@ -5820,7 +5820,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "drive_id": {
@@ -6092,7 +6092,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "file_id": {
@@ -6256,7 +6256,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "add_parent_ids": {
@@ -6328,7 +6328,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "file_id": {
@@ -6417,7 +6417,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "allow_file_discovery": {
@@ -6610,7 +6610,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "file_id": {
@@ -6682,7 +6682,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "drive_id": {
@@ -6768,7 +6768,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "app_properties": {
@@ -6859,7 +6859,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "description": {
@@ -6966,7 +6966,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "dry_run": {
@@ -7061,7 +7061,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "document_title": {
@@ -7147,7 +7147,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "form_id": {
@@ -7273,7 +7273,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "enrich_questions": {
@@ -7374,7 +7374,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "form_id": {
@@ -7447,7 +7447,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "drive_file_id": {
@@ -7541,7 +7541,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "drive_file_id": {
@@ -7635,7 +7635,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "drive_file_id": {
@@ -7744,7 +7744,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "aspect_ratio": {
@@ -8145,7 +8145,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "max_results": {
@@ -8259,7 +8259,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "dry_run": {
@@ -8345,7 +8345,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "draft_id": {
@@ -8406,7 +8406,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "attachment_id": {
@@ -8477,7 +8477,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "max_items": {
@@ -8629,7 +8629,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "format": {
@@ -8733,7 +8733,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "draft_id": {
@@ -8933,7 +8933,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           }
         },
@@ -9057,7 +9057,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "action": {
@@ -9256,7 +9256,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "action": {
@@ -9378,7 +9378,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "action": {
@@ -9538,7 +9538,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "action": {
@@ -9700,7 +9700,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "add_labels": {
@@ -9812,7 +9812,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "format": {
@@ -9922,7 +9922,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "attachments": {
@@ -10074,7 +10074,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "attachments": {
@@ -10255,7 +10255,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "from_email": {
@@ -10488,7 +10488,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "draft_id": {
@@ -10556,7 +10556,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "attachments": {
@@ -10702,7 +10702,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "note_name": {
@@ -10767,7 +10767,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "request": {
@@ -10881,7 +10881,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "note_name": {
@@ -10937,7 +10937,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "label_name": {
@@ -10993,7 +10993,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "request": {
@@ -11100,7 +11100,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "label_name": {
@@ -11156,7 +11156,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "request": {
@@ -11222,7 +11222,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "request": {
@@ -11327,7 +11327,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           }
         },
@@ -11397,7 +11397,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "request": {
@@ -11490,7 +11490,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "request": {
@@ -11603,7 +11603,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "index": {
@@ -11668,7 +11668,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "request": {
@@ -11743,7 +11743,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "checked": {
@@ -11813,7 +11813,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "note_name": {
@@ -11869,7 +11869,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "request": {
@@ -11941,7 +11941,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "request": {
@@ -12039,7 +12039,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "config": {
@@ -12084,7 +12084,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "space_name": {
@@ -12130,7 +12130,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "conference_record_name": {
@@ -12209,7 +12209,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "space_name": {
@@ -12255,7 +12255,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "conference_record_name": {
@@ -12344,7 +12344,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "conference_record_name": {
@@ -12429,7 +12429,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "filter": {
@@ -12512,7 +12512,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "conference_record_name": {
@@ -12597,7 +12597,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "config": {
@@ -12653,7 +12653,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "biography": {
@@ -12737,7 +12737,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "person_name": {
@@ -12793,7 +12793,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "person_name": {
@@ -12857,7 +12857,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "action": {
@@ -12984,7 +12984,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "page_size": {
@@ -13090,7 +13090,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "biography": {
@@ -13268,7 +13268,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "uri": {
@@ -13336,7 +13336,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "max_results_per_service": {
@@ -13488,7 +13488,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "include_values_in_response": {
@@ -13603,7 +13603,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "dry_run": {
@@ -13696,7 +13696,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "sheet_titles": {
@@ -13778,7 +13778,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "format": {
@@ -13900,7 +13900,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "date_time_render_option": {
@@ -13998,7 +13998,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "include_values_in_response": {
@@ -14103,7 +14103,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "dry_run": {
@@ -14191,7 +14191,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "title": {
@@ -14266,7 +14266,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "mime_type": {
@@ -14356,7 +14356,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "format": {
@@ -14487,7 +14487,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "contains_text": {
@@ -14565,7 +14565,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "due": {
@@ -14650,7 +14650,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "title": {
@@ -14706,7 +14706,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "task_id": {
@@ -14775,7 +14775,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "max_results": {
@@ -14858,7 +14858,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "completed_max": {
@@ -14987,7 +14987,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "days": {
@@ -15316,7 +15316,7 @@
         "additionalProperties": false,
         "properties": {
           "account": {
-            "description": "Google account to use: its label or address.",
+            "description": "Label or address.",
             "type": "string"
           },
           "completed": {
