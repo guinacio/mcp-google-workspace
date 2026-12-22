@@ -34,6 +34,7 @@ from ..auth.accounts import (
     named_account,
     resolve_account,
 )
+from ..runtime import is_local_runtime
 from .async_ops import run_blocking
 from .consent import CONSENT_TABLE
 
@@ -41,6 +42,10 @@ LOGGER = logging.getLogger("mcp_google_workspace.accounts")
 
 ACCOUNT_PARAMETER: Final[str] = "account"
 _DESCRIPTION: Final[str] = "Label or address."
+
+#: ``connect_google_workspace`` arguments that do nothing on a local server, which
+#: asks for every enabled service in one consent. Accepted, but not listed there.
+_REMOTE_CONNECT_ARGUMENTS: Final[frozenset[str]] = frozenset({"capabilities", "authorization_response"})
 
 #: Tools after which the accounts, and so the published ``account``, may differ.
 _CHANGES_ACCOUNTS: Final[frozenset[str]] = frozenset(
@@ -129,6 +134,9 @@ class AccountMiddleware(Middleware):
 
     @staticmethod
     def _published(tool: Tool, accounts: AccountSet | None) -> Tool:
+        if tool.name == "connect_google_workspace" and is_local_runtime():
+            listed = {k: v for k, v in tool.parameters["properties"].items() if k not in _REMOTE_CONNECT_ARGUMENTS}
+            return tool.model_copy(update={"parameters": {**tool.parameters, "properties": listed}})
         if not takes_account(tool.name):
             return tool
         several = accounts is not None and accounts.multiple

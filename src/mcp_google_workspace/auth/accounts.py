@@ -140,6 +140,22 @@ def normalized_label(label: str) -> str:
     return value
 
 
+def with_default_labels(accounts: AccountSet) -> AccountSet:
+    """With several accounts, name an unlabelled one after its address: ``ana@example.com`` is ``ana``.
+
+    An account whose name would clash with another's stays unlabelled.
+    """
+    if not accounts.multiple:
+        return accounts
+    for account in accounts.accounts:
+        if account.label is not None or account.email is None:
+            continue
+        label = account.email.partition("@")[0][:LABEL_MAX_LENGTH]
+        if label and accounts.find(label) is None:
+            accounts = accounts.with_account(replace(account, label=label))
+    return accounts
+
+
 def new_account_id() -> str:
     return secrets.token_hex(8)
 
@@ -254,4 +270,5 @@ __all__ = [
     "resolve_account",
     "save_accounts",
     "unknown_account",
+    "with_default_labels",
 ]

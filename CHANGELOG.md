@@ -46,6 +46,18 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ### Fixed
 
+- **Two programs can share the sign-in folder.** A desktop install and an
+  assistant that embeds this server use the same default folder with different
+  encryption keys, so connecting Google in one made the other fail every call
+  with `internal_error`, the connection status included. A sign-in saved with
+  another key is now left in place and this server keeps its own beside it.
+  `get_google_connection_status` reports `reauth_required`, and connecting again
+  is enough (#93).
+- Connecting a second account names an unlabelled first one after its address
+  (`ana@example.com` becomes `ana`), and the result names the account just
+  connected in `connected_account`. A local `.mcpb` or stdio server no longer
+  lists `capabilities` and `authorization_response`, which do nothing there, and
+  `requested_capabilities` lists every service it asked for (#94).
 - `gmail_save_draft` with `thread_id` passes over emoji reactions when it chooses
   the message to answer. A draft that answered a reaction was saved but not
   visible in Gmail's conversation view (#83).
