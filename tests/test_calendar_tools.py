@@ -1006,6 +1006,15 @@ def _call_with_event(monkeypatch, tool: str, event: dict, **arguments) -> tuple[
     return asyncio.run(scenario()), bodies
 
 
+def test_guest_fields_are_snake_case_and_reach_google_in_its_names(monkeypatch) -> None:
+    guest = {"email": "ana@example.com", "display_name": "Ana", "optional": True, "additional_guests": 2}
+    result, bodies = _call_with_event(monkeypatch, "update_event", {}, attendees=[guest])
+    assert not result.is_error, result.content
+    assert bodies[0]["attendees"] == [
+        {"email": "ana@example.com", "displayName": "Ana", "optional": True, "additionalGuests": 2}
+    ]
+
+
 def test_search_events_sends_the_query_only_when_given(monkeypatch) -> None:
     sent: list[dict[str, Any]] = []
 

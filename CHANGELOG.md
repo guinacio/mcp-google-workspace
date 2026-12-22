@@ -23,6 +23,10 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 - `drive_move_file` takes only `folder_id`, the destination, and takes the file
   out of its current folder itself. `add_parent_ids` and `remove_parent_ids`
   are gone; clients see the new inputs in the tool list.
+- The guests of `calendar_create_event` and `calendar_update_event` take
+  `display_name` and `additional_guests`, in snake_case like every other input,
+  instead of `displayName` and `additionalGuests`.
+- The `account` input says what it is and when it can be left out.
 - The plugin has a display name, a home page and search keywords, and its
   version is kept only in `.claude-plugin/plugin.json`.
 - The README is a short front page. Its reference sections moved to `docs/`:

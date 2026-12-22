@@ -853,7 +853,7 @@ def register_tools(server: FastMCP) -> None:
         ] = False,
         attendees: Annotated[
             list[EventAttendeeInput] | None,
-            "Guests to invite, each {email, displayName, optional, comment, additionalGuests}; whether they are emailed depends on send_updates.",
+            "Guests to invite, each {email, display_name, optional, comment, additional_guests}; whether they are emailed depends on send_updates.",
         ] = None,
         attachments: Annotated[
             list[EventAttachmentInput] | None,
@@ -981,7 +981,7 @@ def register_tools(server: FastMCP) -> None:
         if request.add_meet_link:
             body["conferenceData"] = _meet_conference_request(request.idempotency_key)
         if request.attendees:
-            body["attendees"] = [item.model_dump(by_alias=True, exclude_none=True) for item in request.attendees]
+            body["attendees"] = [guest.to_api() for guest in request.attendees]
         if request.attachments is not None:
             body["attachments"] = [a.to_api() for a in request.attachments]
         if (reminders_body := _reminders_body(request)) is not None:
@@ -1094,8 +1094,8 @@ def register_tools(server: FastMCP) -> None:
         attendees: Annotated[
             list[EventAttendeeInput] | None,
             (
-                "The complete new guest list, each {email, displayName, optional, comment, "
-                "additionalGuests}; it replaces the old list, so anyone left out is removed. "
+                "The complete new guest list, each {email, display_name, optional, comment, "
+                "additional_guests}; it replaces the old list, so anyone left out is removed. "
                 "For single guests use add_attendees and remove_attendees instead."
             ),
         ] = None,
@@ -1204,7 +1204,7 @@ def register_tools(server: FastMCP) -> None:
             value = getattr(request, key)
             if value is not None:
                 patch_data[key] = (
-                    [item.model_dump(by_alias=True, exclude_none=True) for item in value]
+                    [guest.to_api() for guest in value]
                     if key == "attendees"
                     else value
                 )
