@@ -7,6 +7,16 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ## Unreleased
 
+## 2.4.0 — 2026-12-22
+
+A minor release: several Google accounts can be connected, two programs can
+share the sign-in folder without locking each other out, and approving a
+question takes one click. No tool was removed. Tools that work on Google data
+gain an optional `account` parameter; with one account connected nothing has to
+be passed. A program whose sign-in was replaced by another one's has to connect
+Google once more after upgrading. Upgrade every program that shares the folder:
+an earlier version can still overwrite the shared file.
+
 ### Added
 
 - **Several Google accounts, each with a label.** `connect_google_workspace`
