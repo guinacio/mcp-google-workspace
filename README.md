@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <a href="https://manufact.com/leaderboard/google-workspace-mcp"><img src="https://manufact.com/api/og/checklist/badge?slug=google-workspace-mcp" width="420" alt="MCP quality score for Google Workspace"></a>
+</p>
+
+<p align="center">
   <a href="#get-started">Get started</a> ·
   <a href="#what-it-can-do">What it can do</a> ·
   <a href="#you-stay-in-control">Control</a> ·
