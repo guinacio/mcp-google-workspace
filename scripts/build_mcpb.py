@@ -101,7 +101,7 @@ def build_plugin_zip() -> Path:
     with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
         archive.write(PLUGIN_MANIFEST, arcname=PLUGIN_MANIFEST.relative_to(ROOT).as_posix())
         for path, relative in iter_bundle_files(load_ignore_patterns()):
-            if relative != "manifest.json" and not relative.startswith("plugins/"):
+            if relative != "manifest.json":
                 archive.write(path, arcname=relative)
     return output
 

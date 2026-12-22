@@ -41,3 +41,6 @@ wheels/
 
 # MCP Apps browser-test fixtures exported from the server (large, generated)
 src/mcp_google_workspace/apps/ui/tests/generated/
+
+# Scratch output, e.g. of scripts/qa_run_all_tools.py: may hold real Google data
+tmp/

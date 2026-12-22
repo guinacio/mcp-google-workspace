@@ -14,10 +14,18 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ### Changed
 
+- The plugin has a display name, a home page and search keywords, and its
+  version is kept only in `.claude-plugin/plugin.json`.
 - The README is a short front page. Its reference sections moved to `docs/`:
   `INSTALL.md`, `CONFIGURATION.md`, `TOOLS.md`, `CLIENT_FEATURES.md`,
   `HOSTING.md` and `DEVELOPMENT.md`.
 - New icon.
+
+### Removed
+
+- `plugins/google-workspace`, an old second plugin manifest that could not
+  start once installed, and scratch files under `tmp/` that every marketplace
+  install downloaded.
 
 ## 2.4.0 — 2026-12-22
 
