@@ -1,6 +1,6 @@
 # MCP Google Workspace MCPB Bundle
 
-This repository now includes a native `uv`-based MCP Bundle manifest for the existing FastMCP server.
+This repository includes a native `uv`-based MCP Bundle manifest for the existing FastMCP server.
 
 ## Bundle Layout
 
@@ -39,11 +39,11 @@ Another program that embeds this server can use the same `user_token_dir` with i
 The MCPB manifest exposes these settings through the host UI and passes them into the local process as environment variables:
 
 - `credentials_dir` -> `MCP_CREDENTIALS_DIR` (holds `credentials.json` for a Desktop app client marked
-  **Use this client for an AI-powered agent**; see "OAuth setup" in the README)
+  **Use this client for an AI-powered agent**; see [OAuth setup](INSTALL.md#oauth-setup))
 - `user_token_dir` -> `MCP_USER_TOKEN_DIR`
 - `local_principal` -> `MCP_LOCAL_PRINCIPAL` (the one trusted-local principal that owns this
   process's Google grant, picker uploads, and dashboard views; it is a single-user trust
-  boundary, not multitenant isolation — see "Local stdio trust boundary" in the README)
+  boundary, not multitenant isolation — see [Local stdio trust boundary](INSTALL.md#local-stdio-trust-boundary))
 - `enable_apps_dashboard` -> `ENABLE_APPS_DASHBOARD`
 - `enable_chat` -> `ENABLE_CHAT`
 - `enable_gemini` -> `ENABLE_GEMINI`
