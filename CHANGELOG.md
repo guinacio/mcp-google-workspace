@@ -29,6 +29,9 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
   Skills extension (`io.modelcontextprotocol/skills`, SEP-2640) and as
   `skill://` resources. They cover the order of calls, the choice between tools
   and Google's request formats; no tool depends on them.
+- **Plugin zip.** `scripts/build_mcpb.py` also builds a zip for Claude's
+  **Upload plugin**, for Cowork and Claude Code. The plugin starts from the
+  locked production dependencies only.
 
 ### Changed
 

@@ -10,15 +10,16 @@ from typing import Any
 
 import anyio
 from cryptography.fernet import Fernet
-from fastmcp import Client
+from fastmcp import Client, FastMCP
 from fastmcp_tasks import call_tool_task
 import pytest
 
 from contracts.confirmation_sites import GoogleRecorder
+from mcp_google_workspace.apps import apps_mcp
 from mcp_google_workspace.auth import google_auth, google_oauth
 from mcp_google_workspace.auth.accounts import google_principal, load_accounts, normalized_label
 from mcp_google_workspace.auth.identity import Principal, current_principal
-from mcp_google_workspace.common.account_routing import changes_account, takes_account
+from mcp_google_workspace.common.account_routing import AccountMiddleware, changes_account, takes_account
 from mcp_google_workspace.common.consent import CONSENT_TABLE
 from mcp_google_workspace.common.errors import RecoverableToolError
 from mcp_google_workspace.gmail import gmail_mcp
@@ -342,6 +343,24 @@ def test_changing_the_accounts_announces_a_new_tool_list(two: Browser) -> None:
 
     assert not result.is_error, result
     assert "ToolListChangedNotification" in received
+
+
+def test_dashboard_results_match_their_schemas_with_several_accounts(two: Browser, used: list[Any]) -> None:
+    """The client validates results against the listed output schemas, and raises."""
+    server = FastMCP("dashboard")
+    server.add_middleware(AccountMiddleware())
+    server.mount(apps_mcp, namespace="apps")
+
+    async def run() -> tuple[Any, Any]:
+        async with Client(server) as session:
+            await session.list_tools()
+            launched = await session.call_tool("apps_get_dashboard", {"account": "Work"})
+            handle = launched.structured_content["view"]["handle"]
+            return launched, await session.call_tool("apps_today", {"view_handle": handle, "account": "Work"})
+
+    launched, moved = anyio.run(run)
+    assert launched.structured_content["view"]["account"] == WORK
+    assert moved.structured_content["view"]["account"] == WORK
 
 
 def test_with_several_accounts_the_parameter_is_published(two: Browser) -> None:
