@@ -376,6 +376,7 @@ OUTPUT_FIELD_DOCS: Final[dict[str, dict[str, dict[str, Any]]]] = {
         "mode": _s("string", "'local_stdio' when consent ran on the server machine."),
         "granted_capabilities": _s("array", "Services the stored grant covers.", items={"type": "string"}),
         "granted_scopes": _s("array", "OAuth scopes the stored grant covers.", items={"type": "string"}),
+        "connected_account": _s("object", "With labelled accounts: label and email of the one just connected."),
         "requested_capabilities": _s("array", "Services that were asked for.", items={"type": "string"}),
         "action": _s(_STR_OR_NULL, "What the user must do next, or null."),
         "authorization_url": _s("string", "Remote mode: Google consent URL for the user to open."),

@@ -20,6 +20,9 @@
    tests reload the server), so without this the calls of earlier tests count
    against later ones and the outcome depends on how many tool calls the
    suite happens to make within a minute.
+5. Start every test outside the local stdio runtime. Importing ``bundle_entry``
+   sets ``MCP_RUNTIME_MODE`` for the process, which would otherwise change what
+   later tests see; tests of that runtime set it themselves.
 """
 
 from __future__ import annotations
@@ -95,6 +98,11 @@ for _subserver in SUBSERVERS:
 def _empty_rate_windows() -> None:
     for controller in list(_CONTROLLERS):
         controller._principal_states.clear()
+
+
+@pytest.fixture(autouse=True)
+def _not_the_local_runtime(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("MCP_RUNTIME_MODE", raising=False)
 
 
 def pytest_configure(config) -> None:  # type: ignore[no-untyped-def]

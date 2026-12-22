@@ -118,13 +118,32 @@ def test_an_account_connected_before_labels_stays_and_can_be_named(browser: Brow
     result = _connect(browser, WORK, "Work")
 
     assert [(a["label"], a["email"], a["default"]) for a in result["accounts"]] == [
-        (None, ME, True), ("Work", WORK, False),
+        ("me", ME, True), ("Work", WORK, False),
     ]
-    assert f"{ME} has no label" in result["next"]
+    assert result["connected_account"] == {"label": "Work", "email": WORK}
+    assert "has no label" not in result["next"]
 
     updated = google_oauth.update_account(ME, label="Personal")
     assert [a["label"] for a in updated["accounts"]] == ["Personal", "Work"]
     assert _stored_email("Personal") == ME
+
+
+def test_an_address_that_gives_no_free_label_leaves_the_account_unnamed(browser: Browser) -> None:
+    _connect(browser, ME)
+    result = _connect(browser, WORK, "Me")
+
+    assert [a["label"] for a in result["accounts"]] == [None, "Me"]
+    assert f"{ME} has no label" in result["next"]
+
+
+def test_a_local_server_does_not_offer_arguments_it_ignores(browser: Browser, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert "capabilities" in _tools()["connect_google_workspace"]["properties"]
+    monkeypatch.setenv("MCP_RUNTIME_MODE", "bundle")
+    assert set(_tools()["connect_google_workspace"]["properties"]) == {"account"}
+
+    # A caller that sends it anyway is told what was really requested.
+    result = _call("connect_google_workspace", {"capabilities": ["gmail"]})
+    assert {"gmail", "calendar", "drive"} <= set(result.structured_content["requested_capabilities"])
 
 
 def test_a_label_for_the_account_already_connected_names_it(browser: Browser) -> None:

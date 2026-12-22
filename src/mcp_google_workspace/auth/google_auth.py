@@ -37,6 +37,7 @@ from .accounts import (
     google_principal,
     load_accounts,
     new_account_id,
+    with_default_labels,
     registry_lock,
     save_accounts,
 )
@@ -267,7 +268,8 @@ def store_consent(
                 raise RecoverableToolError(
                     "account_already_connected",
                     f"The browser signed in to {twin.describe()}, which is already connected. Nothing was changed. "
-                    "Connect again and choose the other Google account in the browser.",
+                    "To connect another one, connect again and choose it in the browser. "
+                    "To rename this one, call update_google_account.",
                     required_action={"action": "connect_again_and_choose_another_google_account"},
                 )
             # The user named the account they had connected before it had a label.
@@ -289,7 +291,7 @@ def store_consent(
         known = known or GoogleAccount(principal.account)
         updated = replace(known, label=label or known.label, email=email or known.email)
         store.save_credentials_json(principal, credentials_json)
-        save_accounts(principal, accounts.with_account(updated), store=store)
+        save_accounts(principal, with_default_labels(accounts.with_account(updated)), store=store)
         return principal
 
 
