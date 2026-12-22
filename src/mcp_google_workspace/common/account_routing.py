@@ -168,7 +168,8 @@ class AccountMiddleware(Middleware):
             and not result.is_error
         ):
             # In the structured result too: some clients show the model only that.
-            if result.structured_content is not None:
+            # Dashboard results name it in ``view.account``; their schemas are closed.
+            if result.structured_content is not None and not tool.startswith("apps_"):
                 used = {"label": bound.account.label, "email": bound.account.email}
                 result.structured_content = {**result.structured_content, ACCOUNT_RESULT_FIELD: used}
             if bound.requested is None:

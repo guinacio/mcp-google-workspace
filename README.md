@@ -27,7 +27,8 @@ You need [uv](https://docs.astral.sh/uv/) and a Google OAuth client, which only 
    - Create a [client](https://console.cloud.google.com/auth/clients) of type **Desktop app**, select **Use this client for an AI-powered agent**, and download its JSON.
 2. **Save the file** in `.mcp-google-workspace` in your home folder. It does not need to be renamed.
 3. **Install the server** in one of these:
-   - Claude Desktop: open the `.mcpb` file from the [latest release](https://github.com/guinacio/mcp-google-workspace/releases/latest) and keep the default settings.
+   - Claude Desktop, for Cowork and the Code tab: **Customize > Plugins > Add > Add marketplace**, enter `guinacio/mcp-google-workspace` and add the plugin.
+   - Claude Desktop, if you also want it in chats: open the `.mcpb` file from the [latest release](https://github.com/guinacio/mcp-google-workspace/releases/latest) and keep the default settings.
    - Claude Code: `/plugin marketplace add guinacio/mcp-google-workspace`, then `/plugin install google-workspace@google-workspace-mcp`.
    - Any other MCP client: run `uv run --directory /path/to/mcp-google-workspace python -m mcp_google_workspace`.
 4. **Ask for something**, such as "what's in my inbox?". The browser opens once for Google sign-in.
@@ -683,8 +684,13 @@ and a compatibility manifest at:
 
 - `plugins/google-workspace/.claude-plugin/plugin.json`
 
+`uv run python scripts/build_mcpb.py` also writes `dist/mcp-google-workspace-<version>-plugin.zip`, for **Customize > Plugins > Add > Upload plugin**.
+
+A plugin's local server runs in Cowork (on your computer) and Claude Code, not in chats; the `.mcpb` covers chats. Install one of them, not both, or Claude sees every tool twice. The plugin has no settings screen: it uses `.mcp-google-workspace` in your home folder, or the environment variables described above.
+
 Reference docs:
 
+- [Plugin feature support across platforms](https://claude.com/docs/plugins/platform-support)
 - [Create and distribute a plugin marketplace](https://code.claude.com/docs/en/plugin-marketplaces.md)
 - [Discover and install prebuilt plugins](https://code.claude.com/docs/en/discover-plugins.md)
 
