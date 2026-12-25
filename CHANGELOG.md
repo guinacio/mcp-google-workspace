@@ -7,6 +7,11 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ## Unreleased
 
+### Fixed
+
+- Resumable Drive uploads larger than one chunk (100 MiB) no longer fail after
+  the first chunk.
+
 ## 3.0.0 — 2026-12-22
 
 A major release because two sets of tool inputs were replaced; calls with the old

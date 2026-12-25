@@ -603,6 +603,8 @@ class InstrumentedAuthorizedHttp(AuthorizedHttp):
     def __init__(self, credentials: Credentials, *, api_name: str, http: Any) -> None:
         super().__init__(credentials, http=http)
         self.api_name = api_name
+        # Google answers 308 to each chunk of a resumable upload but the last; it is not a redirect.
+        http.redirect_codes = http.redirect_codes - {308}
 
     def request(self, *args: Any, **kwargs: Any) -> Any:
         from ..common.production import GOOGLE_HTTP_ATTEMPTS
