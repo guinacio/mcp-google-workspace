@@ -24,6 +24,8 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 - A send or other create call is no longer repeated when Google closes the
   connection without answering, which could have delivered an email twice. The
   tool reports that the outcome is unknown.
+- Resumable Drive uploads larger than one chunk (100 MiB) no longer fail after
+  the first chunk.
 
 ## 3.0.0 — 2026-12-22
 
