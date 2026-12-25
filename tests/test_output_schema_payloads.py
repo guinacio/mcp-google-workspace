@@ -80,7 +80,7 @@ async def _call(tool: str, arguments: dict[str, Any]) -> tuple[dict[str, Any], A
     return listed[tool].output_schema, result
 
 
-async def _timezone() -> str:
+async def _timezone(*, fresh: bool = False) -> str:
     return "America/Sao_Paulo"
 
 

@@ -505,6 +505,26 @@ def delete_cached_token(
     return True
 
 
+def current_grant_key() -> str | None:
+    """Opaque key of the Google grant the current call uses, for in-memory caches (blocking).
+
+    Read from the token store, so it changes when an account is reconnected,
+    disconnected or replaced, also by another process that shares the store. A
+    refreshed access token keeps it. ``None`` when no grant can be read.
+    """
+    try:
+        principal = google_principal()
+        raw = get_token_store().load_credentials_json(principal)
+        if raw is None:
+            return None
+        info = json.loads(raw)
+        secret = info.get("refresh_token") or info["token"]
+        return sha256(f"{principal.storage_key}\x00{secret}".encode("utf-8")).hexdigest()
+    except Exception as exc:  # noqa: BLE001 - only a cache key; the Google call itself reports the problem
+        LOGGER.debug("No grant key for this call (%s).", type(exc).__name__)
+        return None
+
+
 def _get_credentials_unlocked(required_scopes: list[str] | None = None) -> Credentials:
     """Load and refresh credentials isolated to the authenticated MCP user."""
     principal = google_principal()

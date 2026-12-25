@@ -23,6 +23,7 @@
 5. Start every test outside the local stdio runtime. Importing ``bundle_entry``
    sets ``MCP_RUNTIME_MODE`` for the process, which would otherwise change what
    later tests see; tests of that runtime set it themselves.
+6. Start every test with an empty account-timezone cache.
 """
 
 from __future__ import annotations
@@ -54,6 +55,7 @@ AdmissionController.__init__ = _tracked_init  # type: ignore[method-assign]
 from mcp_google_workspace.apps import apps_mcp  # noqa: E402
 from mcp_google_workspace.calendar import calendar_mcp  # noqa: E402
 from mcp_google_workspace.chat import chat_mcp  # noqa: E402
+from mcp_google_workspace.common import timezone as timezone_module  # noqa: E402
 from mcp_google_workspace.common.fastmcp_compat import local_tools  # noqa: E402
 from mcp_google_workspace.common.task_backend import install_tasks_extension  # noqa: E402
 from mcp_google_workspace.docs import docs_mcp  # noqa: E402
@@ -98,6 +100,11 @@ for _subserver in SUBSERVERS:
 def _empty_rate_windows() -> None:
     for controller in list(_CONTROLLERS):
         controller._principal_states.clear()
+
+
+@pytest.fixture(autouse=True)
+def _empty_timezone_cache() -> None:
+    timezone_module._CACHE.clear()
 
 
 @pytest.fixture(autouse=True)

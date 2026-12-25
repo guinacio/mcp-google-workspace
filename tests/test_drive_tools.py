@@ -186,7 +186,7 @@ async def _execute(request: _Request) -> Any:
     return request.execute()
 
 
-async def _timezone() -> str:
+async def _timezone(*, fresh: bool = False) -> str:
     return "America/Sao_Paulo"
 
 

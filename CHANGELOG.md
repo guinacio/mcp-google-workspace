@@ -9,6 +9,13 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ### Changed
 
+- The account's Calendar timezone is remembered in memory for up to one hour
+  per Google sign-in, so Gmail, Drive, Calendar, Tasks and the other tools that
+  need it no longer ask Google for it on every call. Reconnecting,
+  disconnecting or switching accounts takes effect at once. After a change of
+  the timezone in Google Calendar's settings, results can show times in the old
+  one for up to an hour; creating or updating an event, updating a task,
+  renaming an upload and `calendar_get_calendar_context` always ask Google.
 - Reads from Google reuse an open connection for up to a minute instead of
   making a new TLS connection for every request.
 

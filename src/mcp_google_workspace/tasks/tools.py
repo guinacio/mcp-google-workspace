@@ -380,7 +380,7 @@ def register_tools(server: FastMCP) -> None:
         ctx: Context | None = None,
     ) -> dict[str, Any]:
         """Change an existing task: edit its fields, mark it done (status 'completed') or reopen it, move it within its list (parent, previous, move_to_top) or to another list (destination_tasklist_id). Only what you pass changes and at least one change is required; a move runs first, then the field changes on the list the task ends up in. Returns status 'ok' and task, shaped as in tasks_list_tasks: id, title, status, due_date, is_overdue, completed_at, updated_at, notes_snippet, notes_truncated, parent_id, deleted, hidden and url."""
-        timezone_name = await resolve_user_timezone()
+        timezone_name = await resolve_user_timezone(fresh=True)
         list_id = tasklist_id or DEFAULT_TASKLIST
         request = UpdateTaskRequest(
             tasklist_id=list_id,
