@@ -135,7 +135,7 @@ class _TasksService:
         return self.tasks_api
 
 
-async def _fixed_timezone():
+async def _fixed_timezone(*, fresh=False):
     return TIMEZONE
 
 

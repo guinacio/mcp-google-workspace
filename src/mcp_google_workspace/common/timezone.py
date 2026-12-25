@@ -55,7 +55,7 @@ class _TimezoneCache:
 _CACHE = _TimezoneCache()
 
 
-async def resolve_user_timezone() -> str:
+async def resolve_user_timezone(*, fresh: bool = False) -> str:
     """Return the authenticated user's Calendar timezone.
 
     Calendar is the account-level source of truth for interpreting local dates and
@@ -64,10 +64,12 @@ async def resolve_user_timezone() -> str:
     actionable connection/configuration error.
 
     A valid answer is kept for ``CACHE_SECONDS`` per Google grant; failures are
-    never kept.
+    never kept. Pass ``fresh=True`` when the timezone goes into something that is
+    written, such as an event's start: a remembered one may be out of date, and
+    unlike a time shown wrongly, a wrong event stays.
     """
     key = await run_blocking(current_grant_key)
-    if key is not None:
+    if key is not None and not fresh:
         cached = _CACHE.get(key)
         if cached is not None:
             return cached

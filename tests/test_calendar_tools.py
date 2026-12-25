@@ -108,7 +108,7 @@ class _CalendarService:
 
 
 def test_read_events_batches_details_and_isolates_missing_ids(monkeypatch) -> None:
-    async def fake_timezone() -> str:
+    async def fake_timezone(*, fresh: bool = False) -> str:
         return "UTC"
 
     async def fake_execute(request: _CalendarRequest) -> dict:
@@ -164,7 +164,7 @@ def test_respond_to_event_updates_only_authenticated_attendee(monkeypatch) -> No
         patched_bodies.append(request.body or {})
         return {"id": request.event_id, **(request.body or {})}
 
-    async def fake_timezone() -> str:
+    async def fake_timezone(*, fresh: bool = False) -> str:
         return "UTC"
 
     monkeypatch.setattr(calendar_tools, "build_calendar_service", _CalendarService)
@@ -241,7 +241,7 @@ def _create_event_scenario(
     inserted: list[dict] = []
     insert_kwargs: list[dict] = []
 
-    async def fake_timezone() -> str:
+    async def fake_timezone(*, fresh: bool = False) -> str:
         return "UTC"
 
     async def fake_execute(request: _CalendarRequest) -> dict:
@@ -341,7 +341,7 @@ def test_get_calendar_digest_payload_matches_declared_output_schema(monkeypatch)
         ],
     }
 
-    async def fake_timezone() -> str:
+    async def fake_timezone(*, fresh: bool = False) -> str:
         return "UTC"
 
     async def fake_execute(request: _CalendarRequest) -> dict:
@@ -376,7 +376,7 @@ def test_get_calendar_digest_payload_matches_declared_output_schema(monkeypatch)
 
 
 def test_read_events_derives_drive_file_id_from_attachment_url(monkeypatch) -> None:
-    async def fake_timezone() -> str:
+    async def fake_timezone(*, fresh: bool = False) -> str:
         return "UTC"
 
     async def fake_execute(request: _CalendarRequest) -> dict:
@@ -466,7 +466,7 @@ CALENDAR_PAGES = {
 def _calendar_context(monkeypatch, **arguments) -> tuple[dict, list[dict]]:
     list_calls: list[dict] = []
 
-    async def fake_timezone() -> str:
+    async def fake_timezone(*, fresh: bool = False) -> str:
         return "Europe/Berlin"
 
     async def fake_execute(request: _CalendarRequest) -> dict:
@@ -589,7 +589,7 @@ def test_create_event_rejects_out_of_range_reminders(monkeypatch) -> None:
 def _update_event(monkeypatch, **arguments) -> tuple[Any, list[_CalendarRequest]]:
     patches: list[_CalendarRequest] = []
 
-    async def fake_timezone() -> str:
+    async def fake_timezone(*, fresh: bool = False) -> str:
         return "UTC"
 
     async def fake_execute(request: _CalendarRequest) -> dict:
@@ -740,7 +740,7 @@ def _set_attachments(
     requests: list[_CalendarRequest] = []
     confirmations: list[tuple[str, str]] = []
 
-    async def fake_timezone() -> str:
+    async def fake_timezone(*, fresh: bool = False) -> str:
         return "UTC"
 
     async def fake_execute(request: _CalendarRequest) -> dict:
@@ -914,7 +914,7 @@ def test_search_events_pages_with_the_next_page_token_it_returns(monkeypatch) ->
         def events(self) -> _Events:
             return _Events()
 
-    async def fake_timezone() -> str:
+    async def fake_timezone(*, fresh: bool = False) -> str:
         return "UTC"
 
     async def fake_execute(kwargs: dict[str, Any]) -> dict:
@@ -982,7 +982,7 @@ def _call_with_event(monkeypatch, tool: str, event: dict, **arguments) -> tuple[
     """Call an event tool against one stored event; return the result and the patch bodies."""
     bodies: list[dict] = []
 
-    async def fake_timezone() -> str:
+    async def fake_timezone(*, fresh: bool = False) -> str:
         return "UTC"
 
     async def fake_execute(request: _CalendarRequest) -> dict:
@@ -1026,7 +1026,7 @@ def test_search_events_sends_the_query_only_when_given(monkeypatch) -> None:
             sent.append(kwargs)
             return kwargs
 
-    async def fake_timezone() -> str:
+    async def fake_timezone(*, fresh: bool = False) -> str:
         return "UTC"
 
     async def fake_execute(kwargs: dict[str, Any]) -> dict:

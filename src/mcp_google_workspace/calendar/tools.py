@@ -928,7 +928,7 @@ def register_tools(server: FastMCP) -> None:
             on_conflict=on_conflict,
         )
         service = build_calendar_service()
-        timezone_val = request.timezone or await resolve_user_timezone()
+        timezone_val = request.timezone or await resolve_user_timezone(fresh=True)
         # The result's times are shown in the zone the event was written in.
         account_timezone = timezone_val
         start = _validate_and_fix_datetime(request.start_datetime, timezone_val)
@@ -1190,7 +1190,7 @@ def register_tools(server: FastMCP) -> None:
             on_conflict=on_conflict,
         )
         service = build_calendar_service()
-        timezone_val = request.timezone or await resolve_user_timezone()
+        timezone_val = request.timezone or await resolve_user_timezone(fresh=True)
         patch_data: dict[str, Any] = {}
         for key in (
             "summary",

@@ -606,7 +606,7 @@ def register(server: FastMCP) -> None:
         if existing_file and if_exists_mode == "rename":
             target_name = _renamed_filename(
                 requested_name,
-                now=user_now(await resolve_user_timezone()),
+                now=user_now(await resolve_user_timezone(fresh=True)),
             )
             LOGGER.debug(f"File exists; renaming upload target to '{target_name}'.")
         body = {"name": target_name}

@@ -23,7 +23,7 @@ from mcp_google_workspace.server import workspace_mcp
 TIMEZONE = "America/Sao_Paulo"
 
 
-async def _timezone() -> str:
+async def _timezone(*, fresh: bool = False) -> str:
     return TIMEZONE
 
 
