@@ -38,12 +38,12 @@ def setting(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     return current
 
 
-def call(server: FastMCP, tool: str, arguments: dict[str, Any]) -> None:
-    async def scenario() -> None:
+def call(server: FastMCP, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    async def scenario() -> dict[str, Any]:
         async with Client(server) as client:
-            await client.call_tool(tool, arguments)
+            return (await client.call_tool(tool, arguments)).structured_content or {}
 
-    asyncio.run(scenario())
+    return asyncio.run(scenario())
 
 
 @pytest.fixture
@@ -69,6 +69,12 @@ def test_an_event_is_written_in_the_current_timezone(setting, events, tool, meth
     body = getattr(events, method).call_args.kwargs["body"]
     assert body["start"] == {"dateTime": "2026-07-12T10:00:00+01:00", "timeZone": "Europe/Lisbon"}
     assert body["end"] == {"dateTime": "2026-07-12T11:00:00+01:00", "timeZone": "Europe/Lisbon"}
+
+
+def test_the_calendar_context_reports_the_current_timezone(setting, events) -> None:
+    """Assistants copy this timezone into the events they create."""
+    result = call(calendar_mcp, "get_calendar_context", {})
+    assert result["timezone"] == result["timezone_name"] == "Europe/Lisbon"
 
 
 def recorded_zones(monkeypatch: pytest.MonkeyPatch, module: Any) -> list[str]:

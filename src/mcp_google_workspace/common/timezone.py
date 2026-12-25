@@ -65,8 +65,8 @@ async def resolve_user_timezone(*, fresh: bool = False) -> str:
 
     A valid answer is kept for ``CACHE_SECONDS`` per Google grant; failures are
     never kept. Pass ``fresh=True`` when the timezone goes into something that is
-    written, such as an event's start: a remembered one may be out of date, and
-    unlike a time shown wrongly, a wrong event stays.
+    written, such as an event's start, or is reported for that use: a remembered
+    one may be out of date, and unlike a time shown wrongly, a wrong event stays.
     """
     key = await run_blocking(current_grant_key)
     if key is not None and not fresh:
