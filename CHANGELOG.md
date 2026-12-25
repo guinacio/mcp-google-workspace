@@ -7,6 +7,17 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ## Unreleased
 
+### Changed
+
+- Reads from Google reuse an open connection for up to a minute instead of
+  making a new TLS connection for every request.
+
+### Fixed
+
+- A send or other create call is no longer repeated when Google closes the
+  connection without answering, which could have delivered an email twice. The
+  tool reports that the outcome is unknown.
+
 ## 3.0.0 — 2026-12-22
 
 A major release because two sets of tool inputs were replaced; calls with the old

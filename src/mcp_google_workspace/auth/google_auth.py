@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import Any
 from weakref import WeakValueDictionary
 
-import httplib2
 from google.auth.exceptions import RefreshError
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
@@ -41,6 +40,7 @@ from .accounts import (
     registry_lock,
     save_accounts,
 )
+from .connections import ReusingHttp
 from .identity import Principal
 from .token_store import (
     EncryptedTokenStore,
@@ -595,7 +595,7 @@ def _build_authorized_http(
     return InstrumentedAuthorizedHttp(
         credentials,
         api_name=api_name,
-        http=httplib2.Http(timeout=settings.http_timeout_seconds),
+        http=ReusingHttp(timeout=settings.http_timeout_seconds),
     )
 
 
