@@ -16,6 +16,14 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
   the timezone in Google Calendar's settings, results can show times in the old
   one for up to an hour; creating or updating an event, updating a task and
   renaming an upload always ask Google.
+- Reads from Google reuse an open connection for up to a minute instead of
+  making a new TLS connection for every request.
+
+### Fixed
+
+- A send or other create call is no longer repeated when Google closes the
+  connection without answering, which could have delivered an email twice. The
+  tool reports that the outcome is unknown.
 
 ## 3.0.0 — 2026-12-22
 
