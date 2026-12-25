@@ -7,6 +7,14 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ## Unreleased
 
+### Changed
+
+- The account's Calendar timezone is remembered in memory for up to one hour
+  per Google sign-in, so Gmail, Drive, Calendar, Tasks and the other tools that
+  need it no longer ask Google for it on every call. Reconnecting,
+  disconnecting or switching accounts takes effect at once. A timezone changed
+  in Google Calendar's settings can take up to an hour to be noticed.
+
 ## 3.0.0 — 2026-12-22
 
 A major release because two sets of tool inputs were replaced; calls with the old
