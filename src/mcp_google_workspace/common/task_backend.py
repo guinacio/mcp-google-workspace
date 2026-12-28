@@ -40,13 +40,16 @@ Drive transfers and the Gemini media tools. A finished task's result is kept for
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import timedelta
+from functools import wraps
 import logging
 import os
 from typing import Any
 
+from docket import Worker
 from fastmcp.utilities.tasks import TaskConfig
 from fastmcp_tasks import TasksExtension
 from fastmcp_tasks.settings import DocketSettings, TasksSettings
@@ -134,6 +137,30 @@ def build_tasks_extension(config: TaskBackendConfig | None = None) -> TasksExten
     return TasksExtension(url=resolved.url, name=resolved.name, execution_ttl=ttl)
 
 
+def idle_workers_without_slots() -> None:
+    """Make a Docket worker with no task slots wait instead of consuming the queue.
+
+    ``FASTMCP_DOCKET_CONCURRENCY=0`` is how an HTTP replica leaves tasks to the
+    dedicated workers (``docs/DEPLOYMENT_FLEET.md``). FastMCP starts its
+    in-process worker regardless, and pydocket 0.31 to 0.36.3 crash one that has
+    no slots by waiting on an empty set of tasks. Such a worker has nothing to
+    do, so it only waits to be cancelled at shutdown.
+    """
+    run_forever = Worker.run_forever
+    if getattr(run_forever, "_idles_without_slots", False):
+        return
+
+    @wraps(run_forever)
+    async def run_or_idle(self: Worker) -> None:
+        if self.concurrency > 0:
+            await run_forever(self)
+        else:
+            await asyncio.Event().wait()
+
+    setattr(run_or_idle, "_idles_without_slots", True)
+    setattr(Worker, "run_forever", run_or_idle)
+
+
 def install_tasks_extension(
     server: Any, config: TaskBackendConfig | None = None
 ) -> TasksExtension:
@@ -146,6 +173,7 @@ def install_tasks_extension(
     existing = server_tasks_extension(server)
     if existing is not None:
         return existing
+    idle_workers_without_slots()
     extension = build_tasks_extension(config)
     server.add_extension(extension)
     return extension
