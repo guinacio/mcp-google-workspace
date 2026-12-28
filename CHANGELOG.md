@@ -9,10 +9,6 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ### Changed
 
-- `drive_list_files` returns about half as much per file: `id`, `name`, `kind`,
-  `mime_type`, `size_bytes`, `modified_at`, `parent_ids`, `owners`, `web_url`,
-  `trashed` and `can_edit`. The other fields, and the `resource` handle that
-  repeated the ID, are in `drive_get_file` (#107).
 - The account's Calendar timezone is remembered in memory for up to one hour
   per Google sign-in, so Gmail, Drive, Calendar, Tasks and the other tools that
   need it no longer ask Google for it on every call. Reconnecting,
@@ -22,6 +18,10 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
   renaming an upload and `calendar_get_calendar_context` always ask Google.
 - Reads from Google reuse an open connection for up to a minute instead of
   making a new TLS connection for every request.
+- `drive_list_files` returns about half as much per file: `id`, `name`, `kind`,
+  `mime_type`, `size_bytes`, `modified_at`, `parent_ids`, `owners`, `web_url`,
+  `trashed` and `can_edit`. The other fields, and the `resource` handle that
+  repeated the ID, are in `drive_get_file` (#107).
 
 ### Fixed
 
