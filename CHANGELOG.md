@@ -7,8 +7,19 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ## Unreleased
 
+### Security
+
+- FastMCP and fastmcp-tasks 4.2.11 (from 4.2.10), with its security fixes for
+  background tasks and resource templates, and MCP SDK 2.4.1 (from 2.4.0), which
+  refuses overly nested JSON requests early. Upgrade HTTP replicas and task
+  workers together.
+
 ### Changed
 
+- An HTTP replica with `FASTMCP_DOCKET_CONCURRENCY=0` now leaves the task queue
+  entirely to the dedicated workers, instead of starting a queue consumer that never
+  takes a task. This avoids a crash in pydocket 0.31 to 0.36.3, so pydocket is no
+  longer held below 0.31.
 - The account's Calendar timezone is remembered in memory for up to one hour
   per Google sign-in, so Gmail, Drive, Calendar, Tasks and the other tools that
   need it no longer ask Google for it on every call. Reconnecting,
