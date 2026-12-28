@@ -44,7 +44,7 @@ LOGGER = logging.getLogger(__name__)
 
 # Shared drives are always in scope (supportsAllDrives=true on every call), and
 # each call requests the fields its normalizer reads; neither is a tool input.
-_LIST_FILES_FIELDS = "nextPageToken,files(id,name,mimeType,parents,modifiedTime,createdTime,size,driveId,webViewLink,description,shared,starred,trashed,ownedByMe,owners(displayName,emailAddress),lastModifyingUser(displayName,emailAddress),capabilities(canEdit,canDownload))"
+_LIST_FILES_FIELDS = "nextPageToken,files(id,name,mimeType,parents,modifiedTime,size,webViewLink,trashed,owners(displayName,emailAddress),capabilities(canEdit))"
 _FILE_FIELDS = "id,name,mimeType,parents,modifiedTime,createdTime,size,driveId,webViewLink,description,shared,starred,trashed,ownedByMe,owners(displayName,emailAddress),lastModifyingUser(displayName,emailAddress),capabilities(canEdit,canDownload),exportLinks"
 _CREATED_FILE_FIELDS = "id,name,mimeType,parents,driveId,webViewLink"
 _UPLOADED_FILE_FIELDS = "id,name,mimeType,size,parents,driveId,webViewLink"
@@ -329,7 +329,7 @@ def register(server: FastMCP) -> None:
         ] = None,
         ctx: Context | None = None,
     ) -> dict[str, Any]:
-        """Search or list Drive files in My Drive, shared with the user and in shared drives, by folder, kind, modification time, full text or a raw Drive query, all combined with AND. For a quick name lookup across Drive, contacts and Gmail at once use search_workspace, and for one known file use drive_get_file. Returns files (id, name, kind, mime_type, modified_at, parent_ids, owners, web_url, trashed, can_edit), count and next_page_token for the next page; trashed files are included unless the query says trashed = false."""
+        """Search or list Drive files in My Drive, shared with the user and in shared drives, by folder, kind, modification time, full text or a raw Drive query, all combined with AND. For a quick name lookup across Drive, contacts and Gmail at once use search_workspace, and for one known file use drive_get_file. Returns files (id, name, kind, mime_type, size_bytes, modified_at, parent_ids, owners, web_url, trashed, can_edit; drive_get_file has the rest), count and next_page_token for the next page; trashed files are included unless the query says trashed = false."""
         request = ListFilesRequest(
             query=query,
             folder_id=folder_id,

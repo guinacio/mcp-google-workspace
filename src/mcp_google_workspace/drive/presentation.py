@@ -81,9 +81,27 @@ def file_envelope(file: dict[str, Any], *, account_timezone: str) -> dict[str, A
     }
 
 
+def file_row(file: dict[str, Any], *, account_timezone: str) -> dict[str, Any]:
+    """A file in a listing: what it takes to pick one; drive_get_file has the rest."""
+    capabilities = file.get("capabilities", {})
+    return {
+        "id": file.get("id"),
+        "name": file.get("name"),
+        "kind": file_kind(file.get("mimeType")),
+        "mime_type": file.get("mimeType"),
+        "size_bytes": _size_bytes(file),
+        "modified_at": in_account_timezone(file.get("modifiedTime"), account_timezone),
+        "parent_ids": file.get("parents"),
+        "owners": _people(file.get("owners")),
+        "web_url": clean_web_url(file.get("webViewLink")),
+        "trashed": file.get("trashed"),
+        "can_edit": capabilities.get("canEdit"),
+    }
+
+
 def files_page(payload: dict[str, Any], *, account_timezone: str) -> dict[str, Any]:
-    """files.list as one page of file envelopes."""
-    files = [file_envelope(file, account_timezone=account_timezone) for file in payload.get("files", [])]
+    """files.list as one page of file rows."""
+    files = [file_row(file, account_timezone=account_timezone) for file in payload.get("files", [])]
     return {
         "files": files,
         "count": len(files),

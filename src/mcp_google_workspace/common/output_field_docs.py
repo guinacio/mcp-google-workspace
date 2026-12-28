@@ -84,6 +84,18 @@ _FILE: Final[dict[str, Any]] = _s(
     },
 )
 
+_FILE_ROW: Final[dict[str, Any]] = _s(
+    "object",
+    "A file in a listing; a field Google did not return is null.",
+    properties={
+        name: copy.deepcopy(_FILE["properties"][name])
+        for name in (
+            "id", "name", "kind", "mime_type", "size_bytes", "modified_at",
+            "parent_ids", "owners", "web_url", "trashed", "can_edit",
+        )
+    },
+)
+
 _MESSAGE_FIELDS: Final[dict[str, Any]] = {
     "id": _s(_STR_OR_NULL, "Message ID for gmail_read_emails."),
     "thread_id": _s(_STR_OR_NULL, "Conversation ID for gmail_get_thread."),
@@ -295,7 +307,7 @@ OUTPUT_FIELD_DOCS: Final[dict[str, dict[str, dict[str, Any]]]] = {
         "account_timezone": _TIMEZONE,
     },
     "drive_list_files": {
-        "files": _array(_FILE, "Files on this page."),
+        "files": _array(_FILE_ROW, "Files on this page."),
         "account_timezone": _TIMEZONE,
     },
     "drive_list_drives": {"drives": _array(_SHARED_DRIVE, "Shared drives on this page.")},

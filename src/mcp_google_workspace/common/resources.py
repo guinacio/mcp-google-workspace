@@ -161,7 +161,7 @@ def _attach(item: Any, kind: str) -> None:
 
 
 def add_resource_handles(payload: dict[str, Any], namespace: str) -> None:
-    """Attach a ``resource`` handle to every Workspace resource in a result.
+    """Attach a ``resource`` handle to the Workspace resources in a result.
 
     The handle is the cross-tool reference (``uri`` for
     resolve_workspace_resource); attached to an item it carries only the kind,
@@ -177,6 +177,9 @@ def add_resource_handles(payload: dict[str, Any], namespace: str) -> None:
     if namespace in root_kinds:
         _attach(payload, root_kinds[namespace])
     containers = {**_CONTAINER_KINDS, **_NAMESPACE_CONTAINER_KINDS.get(namespace, {})}
+    if namespace == "drive":
+        # A listed file's id is all the Drive tools take; a handle would only repeat it.
+        del containers["files"]
     for key, kind in containers.items():
         items = payload.get(key)
         if isinstance(items, list):

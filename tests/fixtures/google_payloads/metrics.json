@@ -107,9 +107,9 @@
       "name": "drive_list_files",
       "fixture": "drive_list_files.json",
       "payload_tokens": 483,
-      "response_tokens": 604,
+      "response_tokens": 324,
       "items": 3,
-      "tokens_per_item": 192
+      "tokens_per_item": 98
     },
     {
       "name": "drive_get_file",
