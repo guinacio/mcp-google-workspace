@@ -7,6 +7,12 @@ noted) and its `docs/migration/W*_CATALOG_DIFF.md` contract diffs.
 
 ## Unreleased
 
+## 3.1.0 — 2026-12-28
+
+Security updates, faster reads from Google and shorter Drive lists. No tool or
+tool input changed, and upgrading needs no reconnect. Scripts that read
+`drive_list_files` results should check the fields under Changed.
+
 ### Security
 
 - FastMCP and fastmcp-tasks 4.2.11 (from 4.2.10), with its security fixes for
