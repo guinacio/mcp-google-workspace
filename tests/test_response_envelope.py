@@ -48,10 +48,18 @@ def test_attached_handle_adds_only_what_the_item_lacks() -> None:
         "contacts": [{"resource_name": "people/c1", "name": "Ana", "etag": "%E1"}],
         "event": {"id": "e1", "title": "Review", "url": "https://www.google.com/calendar/event?eid=abc"},
     }
-    add_resource_handles(payload, "drive")
+    add_resource_handles(payload, "search")
     assert payload["files"][0]["resource"] == {"kind": "drive_file", "id": "f1", "uri": "gdrive:///f1"}
     assert payload["contacts"][0]["resource"] == {"kind": "contact", "id": "people/c1", "uri": "gcontact:///people%2Fc1"}
     assert payload["event"]["resource"] == {"kind": "calendar_event", "id": "e1", "uri": "gcal-event:///e1"}
+
+
+def test_drive_list_rows_carry_no_handle() -> None:
+    # Their id is all the Drive tools take (#107); one file still gets a handle.
+    payload = {"files": [{"id": "f1", "name": "Plan"}], "file": {"id": "f2", "name": "Notes"}}
+    add_resource_handles(payload, "drive")
+    assert "resource" not in payload["files"][0]
+    assert payload["file"]["resource"] == {"kind": "drive_file", "id": "f2", "uri": "gdrive:///f2"}
 
 
 def test_handle_on_a_raw_item_keeps_the_facts_the_item_does_not_name() -> None:

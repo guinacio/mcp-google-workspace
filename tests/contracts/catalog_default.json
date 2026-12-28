@@ -3159,7 +3159,7 @@
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "Search or list Drive files in My Drive, shared with the user and in shared drives, by folder, kind, modification time, full text or a raw Drive query, all combined with AND. For a quick name lookup across Drive, contacts and Gmail at once use search_workspace, and for one known file use drive_get_file. Returns files (id, name, kind, mime_type, modified_at, parent_ids, owners, web_url, trashed, can_edit), count and next_page_token for the next page; trashed files are included unless the query says trashed = false.",
+      "description": "Search or list Drive files in My Drive, shared with the user and in shared drives, by folder, kind, modification time, full text or a raw Drive query, all combined with AND. For a quick name lookup across Drive, contacts and Gmail at once use search_workspace, and for one known file use drive_get_file. Returns files (id, name, kind, mime_type, size_bytes, modified_at, parent_ids, owners, web_url, trashed, can_edit; drive_get_file has the rest), count and next_page_token for the next page; trashed files are included unless the query says trashed = false.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3256,40 +3256,12 @@
           "files": {
             "description": "Files on this page.",
             "items": {
-              "description": "Drive file metadata; a field Google did not return is null.",
+              "description": "A file in a listing; a field Google did not return is null.",
               "properties": {
-                "can_download": {
-                  "description": "Whether the user can download it.",
-                  "type": [
-                    "boolean",
-                    "null"
-                  ]
-                },
                 "can_edit": {
                   "description": "Whether the user can edit it.",
                   "type": [
                     "boolean",
-                    "null"
-                  ]
-                },
-                "created_at": {
-                  "description": "Creation time in the account time zone.",
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "description": {
-                  "description": "File description.",
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "drive_id": {
-                  "description": "Shared drive ID, null in My Drive.",
-                  "type": [
-                    "string",
                     "null"
                   ]
                 },
@@ -3304,13 +3276,6 @@
                   "description": "folder, document, spreadsheet, presentation, form, image, video, audio or file.",
                   "type": [
                     "string",
-                    "null"
-                  ]
-                },
-                "last_modified_by": {
-                  "description": "Person who last modified the file.",
-                  "type": [
-                    "object",
                     "null"
                   ]
                 },
@@ -3335,13 +3300,6 @@
                     "null"
                   ]
                 },
-                "owned_by_me": {
-                  "description": "Whether the user owns it.",
-                  "type": [
-                    "boolean",
-                    "null"
-                  ]
-                },
                 "owners": {
                   "description": "Owners (name, email); null for shared-drive files.",
                   "items": {},
@@ -3360,31 +3318,10 @@
                     "null"
                   ]
                 },
-                "shared": {
-                  "description": "Whether the file is shared.",
-                  "type": [
-                    "boolean",
-                    "null"
-                  ]
-                },
-                "size": {
-                  "description": "Size in bytes as Google sends it (a string); null for Google-native files.",
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
                 "size_bytes": {
                   "description": "Size in bytes as a number.",
                   "type": [
                     "integer",
-                    "null"
-                  ]
-                },
-                "starred": {
-                  "description": "Whether the user starred it.",
-                  "type": [
-                    "boolean",
                     "null"
                   ]
                 },
